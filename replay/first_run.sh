@@ -83,7 +83,7 @@ import json, sys, platform
 out, mode = sys.argv[1:]
 steps = [json.loads(l) for l in open(f"{out}/steps.jsonl")]
 import os
-summary = {"mode": mode, "api_key": bool(os.environ.get("ANTHROPIC_API_KEY")), "image": "ubuntu:24.04", "passed": sum(s["ok"] for s in steps), "total": len(steps),
+summary = {"mode": mode, "date": __import__("datetime").date.today().isoformat(), "api_key": bool(os.environ.get("ANTHROPIC_API_KEY")), "image": "ubuntu:24.04", "passed": sum(s["ok"] for s in steps), "total": len(steps),
            "first_failure": next((s["id"] for s in steps if not s["ok"]), None), "steps": steps}
 json.dump(summary, open(f"{out}/replay_{mode}.json", "w"), indent=2)
 print(f"{mode}: {summary['passed']}/{summary['total']} steps passed; first failure: {summary['first_failure']}")
