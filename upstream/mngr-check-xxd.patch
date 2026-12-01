@@ -1,4 +1,4 @@
-From fcddf83a6af122de6e9d5f66f1f862a888ffc550 Mon Sep 17 00:00:00 2001
+From 1d2905c40ca910089c1d9c24732563a035c0bfc8 Mon Sep 17 00:00:00 2001
 From: Pranav Gudise <273664482+pg2342-hub@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 10:44:26 +0000
 Subject: [PATCH] Check for xxd in mngr dependencies
