@@ -84,29 +84,35 @@ class Triage:
 # ---------------------------------------------------------------- GitHub
 
 
-def fetch_issues(repo: str, token: str | None = None, limit: int = 100) -> list[Issue]:
-    url = f"https://api.github.com/repos/{repo}/issues?state=open&per_page={min(limit, 100)}"
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "first-run-kit"})
-    if token:
-        req.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(req, timeout=30) as r:
-        data = json.load(r)
-    issues = []
-    for it in data:
-        if "pull_request" in it:  # the issues endpoint also returns PRs
-            continue
-        issues.append(
-            Issue(
-                repo=repo,
-                number=it["number"],
-                title=it["title"],
-                body=(it.get("body") or "")[:4000],
-                labels=[lab["name"] for lab in it.get("labels", [])],
-                created_at=it["created_at"][:10],
-                comments=it.get("comments", 0),
-                url=it["html_url"],
-            )
+def fetch_issues(repo: str, token: str | None = None, limit: int = 100, max_pages: int = 10) -> list[Issue]:
+    """Open issues (not PRs), paging through the API until `limit` issues or the last page."""
+    issues: list[Issue] = []
+    for page in range(1, max_pages + 1):
+        url = f"https://api.github.com/repos/{repo}/issues?state=open&per_page=100&page={page}"
+        req = urllib.request.Request(
+            url, headers={"Accept": "application/vnd.github+json", "User-Agent": "first-run-kit"}
         )
+        if token:
+            req.add_header("Authorization", f"Bearer {token}")
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = json.load(r)
+        for it in data:
+            if "pull_request" in it:  # the issues endpoint also returns PRs
+                continue
+            issues.append(
+                Issue(
+                    repo=repo,
+                    number=it["number"],
+                    title=it["title"],
+                    body=(it.get("body") or "")[:4000],
+                    labels=[lab["name"] for lab in it.get("labels", [])],
+                    created_at=it["created_at"][:10],
+                    comments=it.get("comments", 0),
+                    url=it["html_url"],
+                )
+            )
+        if len(issues) >= limit or len(data) < 100:
+            break
     return issues[:limit]
 
 
@@ -298,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", action="append", required=True)
     ap.add_argument("--docs", action="append", required=True, help="local checkout for each --repo, same order")
     ap.add_argument("--out", type=Path, default=Path("results/triage"))
-    ap.add_argument("--limit", type=int, default=60, help="max issues per repo")
+    ap.add_argument("--limit", type=int, default=150, help="max issues per repo")
     args = ap.parse_args(argv)
     if len(args.repo) != len(args.docs):
         ap.error("give one --docs per --repo")

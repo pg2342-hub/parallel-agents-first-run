@@ -165,7 +165,7 @@ def check_mngr_installed() -> Check:
             "mngr CLI",
             FAIL,
             "not on PATH",
-            "uv tool install imbue-mngr --with imbue-mngr-claude   (then open a new shell if `mngr` is still not found)",
+            "uv tool install imbue-mngr --with imbue-mngr-claude  # then open a new shell if mngr is still not found",
             ["mngr"],
         )
     rc, out = _run(["mngr", "--version"])
@@ -185,7 +185,7 @@ def check_mngr_claude_plugin(site_packages: list[Path] | None = None) -> Check:
         "mngr Claude agent type",
         FAIL,
         "imbue-mngr-claude is not installed, so `mngr create` only offers the command agent types",
-        "uv tool install --force imbue-mngr --with imbue-mngr-claude   (the quick-install script does this for you)",
+        "uv tool install --force imbue-mngr --with imbue-mngr-claude  # the quick-install script does this for you",
         ["mngr"],
     )
 
@@ -228,7 +228,7 @@ def check_git_repo(cwd: Path | None = None) -> Check:
             "Current folder is a git repo",
             WARN,
             "git repo with no commits yet",
-            "git commit --allow-empty -m 'first commit'   (agent worktrees branch from a commit)",
+            "git commit --allow-empty -m 'first commit'  # agent worktrees branch from a commit",
             ["mngr", "sculptor"],
         )
     return Check("git-repo", "Current folder is a git repo", OK, str(cwd), tools=["mngr", "sculptor"])

@@ -153,7 +153,7 @@ first-run-triage --repo imbue-ai/mngr --docs ../mngr</pre></div>
 const D = /*DATA*/null;
 let view = "as_documented", sel = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const CAPS = {as_documented:"Clean Ubuntu 24.04, following the mngr README's manual install and first example, word for word.",
+const CAPS = {as_documented:"Clean Ubuntu 24.04, following the mngr README's manual install and first example, with an agent name and --yes so it runs unattended.",
               with_fixes:"The same clean machine, plus the three fixes the kit's doctor points to."};
 const seg = [...document.querySelectorAll(".seg button")];
 function show(v){view=v;sel=null;seg.forEach(b=>{const on=b.dataset.v==v;b.setAttribute("aria-checked",String(on));b.tabIndex=on?0:-1;});render();}

@@ -2,7 +2,7 @@
 
 This guide takes a new user from nothing installed to one merged change made by an agent, with either Sculptor (desktop app) or mngr (command line). It was written by installing mngr 0.3.1 on a clean Linux machine and following the Sculptor docs. Every snag below happened on that run.
 
-Run the doctor first. It checks everything on this page in about a second and prints the one command that fixes each gap.
+Run the doctor first. It checks everything on this page in a few seconds and prints the one command that fixes each gap.
 
 ```bash
 uvx --from git+https://github.com/pg2342-hub/parallel-agents-first-run first-run-doctor

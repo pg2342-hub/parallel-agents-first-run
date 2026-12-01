@@ -11,8 +11,8 @@ A user success kit for open-source tools that run coding agents in parallel, bui
 
 | Piece | What it does |
 |---|---|
-| `first-run-doctor` | Checks a machine in about a second (OS, git, tmux, jq, xxd, uv, Claude Code and its login, mngr, its Claude agent plugin, a default agent type, the current repo) and prints one fix command per gap. Changes nothing. |
-| `replay/` | Replays a new user's first mngr run in a clean Ubuntu 24.04 container, twice: exactly as the README's manual install says, and with the kit's three fixes. Every step is logged with its output. Runs weekly in CI, so a release or docs change that breaks the first run shows up within a week. |
+| `first-run-doctor` | Checks a machine in a few seconds (OS, git, tmux, jq, xxd, uv, Claude Code and its login, mngr, its Claude agent plugin, a default agent type, the current repo) and prints one fix command per gap. Changes nothing. |
+| `replay/` | Replays a new user's first mngr run in a clean Ubuntu 24.04 container, twice: following the README's manual install and first example (with an agent name and --yes so it runs unattended), and with the kit's three fixes. Every step is logged with its output. Runs weekly in CI, so a release or docs change that breaks the first run shows up within a week. |
 | `first-run-triage` | Reads the open GitHub issues of both repos, has Claude sort each one by theme, check whether the docs already answer it, and draft a reply. Rules run after the model: links must come from the real docs, drafts that promise a fix or claim a repro are held, security issues go to engineering with no draft. Writes a weekly feedback report. **Never posts anything.** |
 | `guides/` | [QUICKSTART.md](guides/QUICKSTART.md) (first 30 minutes on either tool) and [TROUBLESHOOTING.md](guides/TROUBLESHOOTING.md) (every error from the real first run, verbatim, with cause and fix). |
 

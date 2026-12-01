@@ -5,7 +5,7 @@ on:
     inputs:
       limit:
         description: "max issues per repo"
-        default: "60"
+        default: "150"
   schedule:
     - cron: "0 15 * * 1"
 
@@ -37,7 +37,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           first-run-triage --repo imbue-ai/mngr --docs /tmp/mngr --repo imbue-ai/sculptor --docs /tmp/sculptor \
-            --limit "${{ github.event.inputs.limit || '60' }}" --out results/triage
+            --limit "${{ github.event.inputs.limit || '150' }}" --out results/triage
           cat results/triage/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

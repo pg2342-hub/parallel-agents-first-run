@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Replays a new user's first run of mngr inside a clean Ubuntu 24.04 container.
 #
-# MODE=as_documented  follows the mngr README "Manual install" section and its first example, word for word.
+# MODE=as_documented  follows the mngr README "Manual install" section and its first example (adding an agent name and --yes so it runs unattended).
 # MODE=with_fixes     same path plus the kit's three fixes (xxd, the Claude agent plugin, a default agent type).
 #
 # Each step appends one JSON line to $OUT/steps.jsonl: id, title, source, command, ok, seconds, tail.
