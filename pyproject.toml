@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parallel-agents-first-run"
+version = "0.1.0"
+description = "Setup doctor, clean-machine first-run replay, and weekly GitHub issue triage for open-source parallel coding-agent tools."
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.optional-dependencies]
+triage = ["anthropic>=1.0"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+first-run-doctor = "firstrun.doctor:main"
+first-run-triage = "firstrun.triage:main"
+
+[tool.setuptools]
+packages = ["firstrun"]
+
+[tool.ruff]
+line-length = 120

@@ -1,0 +1,106 @@
+From fcddf83a6af122de6e9d5f66f1f862a888ffc550 Mon Sep 17 00:00:00 2001
+From: Pranav Gudise <273664482+pg2342-hub@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 10:44:26 +0000
+Subject: [PATCH] Check for xxd in mngr dependencies
+
+---
+ README.md                                 |  2 +-
+ libs/mngr/README.md                       |  2 +-
+ libs/mngr/changelog/fix-deps-check-xxd.md |  1 +
+ libs/mngr/imbue/mngr/cli/check_deps.py    |  2 +-
+ libs/mngr/imbue/mngr/conftest.py          |  2 +-
+ libs/mngr/imbue/mngr/utils/deps.py        | 11 ++++++++++-
+ 6 files changed, 15 insertions(+), 5 deletions(-)
+ create mode 100644 libs/mngr/changelog/fix-deps-check-xxd.md
+
+diff --git a/README.md b/README.md
+index e88eff8..83755b3 100644
+--- a/README.md
++++ b/README.md
+@@ -232,7 +232,7 @@ curl -fsSL https://raw.githubusercontent.com/imbue-ai/mngr/main/scripts/install.
+ ```
+ This installs [uv](https://docs.astral.sh/uv/) and mngr (`uv tool install imbue-mngr`), then interactively prompts about system dependencies, optional extras, and a default agent type for `mngr create`. You can [review the script](scripts/install.sh) before running it.
+ 
+-**Manual install** (requires [uv](https://docs.astral.sh/uv/) and core system deps: `git`, `tmux`, `jq`; optional: `ssh`, `rsync`, `unison`, `claude`):
++**Manual install** (requires [uv](https://docs.astral.sh/uv/) and core system deps: `git`, `tmux`, `jq`, `xxd`; optional: `ssh`, `rsync`, `unison`, `claude`):
+ ```bash
+ uv tool install imbue-mngr
+ 
+diff --git a/libs/mngr/README.md b/libs/mngr/README.md
+index 2f73dd2..fd7da98 100644
+--- a/libs/mngr/README.md
++++ b/libs/mngr/README.md
+@@ -236,7 +236,7 @@ curl -fsSL https://raw.githubusercontent.com/imbue-ai/mngr/main/scripts/install.
+ ```
+ This installs [uv](https://docs.astral.sh/uv/) and mngr (`uv tool install imbue-mngr`), then interactively prompts about system dependencies, optional extras, and a default agent type for `mngr create`. You can [review the script](https://github.com/imbue-ai/mngr/blob/main/scripts/install.sh) before running it.
+ 
+-**Manual install** (requires [uv](https://docs.astral.sh/uv/) and core system deps: `git`, `tmux`, `jq`; optional: `ssh`, `rsync`, `unison`, `claude`):
++**Manual install** (requires [uv](https://docs.astral.sh/uv/) and core system deps: `git`, `tmux`, `jq`, `xxd`; optional: `ssh`, `rsync`, `unison`, `claude`):
+ ```bash
+ uv tool install imbue-mngr
+ 
+diff --git a/libs/mngr/changelog/fix-deps-check-xxd.md b/libs/mngr/changelog/fix-deps-check-xxd.md
+new file mode 100644
+index 0000000..5acf0a8
+--- /dev/null
++++ b/libs/mngr/changelog/fix-deps-check-xxd.md
+@@ -0,0 +1 @@
++- Fixed: `mngr dependencies` now checks for `xxd` as a core dependency. Agent scripts call `xxd` for event IDs under `set -euo pipefail`, so on a local host without it (common on minimal Linux images) the activity watcher and transcript scripts stopped at their first log line. Remote hosts already install it.
+diff --git a/libs/mngr/imbue/mngr/cli/check_deps.py b/libs/mngr/imbue/mngr/cli/check_deps.py
+index 23d8ffd..18eccf3 100644
+--- a/libs/mngr/imbue/mngr/cli/check_deps.py
++++ b/libs/mngr/imbue/mngr/cli/check_deps.py
+@@ -331,7 +331,7 @@ Two orthogonal options control its behavior:
+                         checks; 'interactive' prompts; 'auto' installs the in-scope
+                         missing deps without prompting.
+ 
+-Core dependencies: git, tmux, jq
++Core dependencies: git, tmux, jq, xxd
+ Optional dependencies: ssh (remote connect / rsync / git over SSH), claude (agent type),
+ rsync (push/pull), unison (pair)""",
+     examples=(
+diff --git a/libs/mngr/imbue/mngr/conftest.py b/libs/mngr/imbue/mngr/conftest.py
+index f441d38..ed4dd9f 100644
+--- a/libs/mngr/imbue/mngr/conftest.py
++++ b/libs/mngr/imbue/mngr/conftest.py
+@@ -286,7 +286,7 @@ def minimal_install_env(
+     The subprocess environment is intentionally minimal (not inherited from
+     the parent process). PATH contains only the venv bin and the directories
+     of mngr's declared system dependencies: CORE_DEPS from
+-    libs/mngr/imbue/mngr/utils/deps.py (git, tmux, jq) plus three
++    libs/mngr/imbue/mngr/utils/deps.py (git, tmux, jq, xxd) plus three
+     fixture-specific extras (curl, used by scripts/install.sh to bootstrap
+     uv, and rsync + ssh, optional deps included so file-sync and remote
+     code paths are exercised). This catches code that depends on tools from
+diff --git a/libs/mngr/imbue/mngr/utils/deps.py b/libs/mngr/imbue/mngr/utils/deps.py
+index c7c7d37..ed4f8be 100644
+--- a/libs/mngr/imbue/mngr/utils/deps.py
++++ b/libs/mngr/imbue/mngr/utils/deps.py
+@@ -115,6 +115,15 @@ JQ = SystemDependency(
+     install_method=InstallMethod(brew_package="jq", apt_package="jq"),
+ )
+ 
++XXD = SystemDependency(
++    binary="xxd",
++    purpose="event IDs in agent scripts",
++    macos_hint="brew install vim",
++    linux_hint="sudo apt-get install xxd",
++    category=DependencyCategory.CORE,
++    install_method=InstallMethod(brew_package="vim", apt_package="xxd"),
++)
++
+ RSYNC = SystemDependency(
+     binary="rsync",
+     purpose="file sync",
+@@ -142,7 +151,7 @@ CLAUDE = SystemDependency(
+     install_method=InstallMethod(custom_install_script="https://claude.ai/install.sh"),
+ )
+ 
+-CORE_DEPS: tuple[SystemDependency, ...] = (GIT, TMUX, JQ)
++CORE_DEPS: tuple[SystemDependency, ...] = (GIT, TMUX, JQ, XXD)
+ OPTIONAL_DEPS: tuple[SystemDependency, ...] = (SSH, CLAUDE, RSYNC, UNISON)
+ ALL_DEPS: tuple[SystemDependency, ...] = CORE_DEPS + OPTIONAL_DEPS
+ 
+-- 
+2.43.0
+

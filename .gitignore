@@ -1,0 +1,6 @@
+results/replay/*.log
+__pycache__/
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+replay/ca/*.crt

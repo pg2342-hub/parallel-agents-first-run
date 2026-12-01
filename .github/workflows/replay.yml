@@ -1,0 +1,27 @@
+name: first-run replay
+# Replays a new user's first mngr run in a clean Ubuntu 24.04 container, as documented and with the kit's fixes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 14 * * 1"   # Mondays, so a docs or release change that breaks the first run shows up within a week
+  push:
+    paths: ["replay/**", ".github/workflows/replay.yml"]
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay both modes
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: ./replay/run.sh
+      - name: Summary
+        run: |
+          for f in results/replay/replay_*.json; do
+            python3 -c "import json,sys;d=json.load(open('$f'));print(d['mode'],d['passed'],'/',d['total'],'first failure',d['first_failure'])" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replay-results
+          path: results/replay/

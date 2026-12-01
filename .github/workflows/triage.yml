@@ -1,0 +1,45 @@
+name: weekly triage
+# Reads open issues on the two public repos, drafts replies (never posts), and writes the weekly feedback report.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "max issues per repo"
+        default: "60"
+  schedule:
+    - cron: "0 15 * * 1"
+
+jobs:
+  triage:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[triage]"
+      - name: Fetch the docs the drafts may link to
+        run: |
+          git clone -q --depth 1 https://github.com/imbue-ai/mngr /tmp/mngr
+          git clone -q --depth 1 https://github.com/imbue-ai/sculptor /tmp/sculptor
+      - name: Look for existing reports of the xxd snag (issues and PRs)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X GET search/issues -f q='repo:imbue-ai/mngr xxd' \
+            --jq '.items[] | "\(.number) \(.state) \(if .pull_request then "PR" else "issue" end) \(.title)"' \
+            | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Triage
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          first-run-triage --repo imbue-ai/mngr --docs /tmp/mngr --repo imbue-ai/sculptor --docs /tmp/sculptor \
+            --limit "${{ github.event.inputs.limit || '60' }}" --out results/triage
+          cat results/triage/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: triage-report
+          path: results/triage/
