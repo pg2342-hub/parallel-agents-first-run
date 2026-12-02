@@ -1,0 +1,177 @@
+{
+  "mode": "as_documented",
+  "date": "2026-12-02",
+  "api_key": true,
+  "image": "ubuntu:24.04",
+  "passed": 6,
+  "total": 11,
+  "first_failure": "S4",
+  "steps": [
+    {
+      "id": "S1",
+      "title": "Install uv",
+      "source": "mngr README, Manual install",
+      "command": "curl -LsSf https://astral.sh/uv/install.sh | sh",
+      "ok": true,
+      "exit": 0,
+      "seconds": 0.4,
+      "tail": [
+        "downloading uv 0.13.12 x86_64-unknown-linux-gnu",
+        "installing to /home/newuser/.local/bin",
+        "  uv",
+        "  uvx",
+        "everything's installed!"
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "Install mngr with uv",
+      "source": "mngr README, Manual install",
+      "command": "uv tool install imbue-mngr",
+      "ok": true,
+      "exit": 0,
+      "seconds": 0.9,
+      "tail": [
+        " + typeguard==4.6.1",
+        " + types-paramiko==5.1.0.20261125",
+        " + typing-extensions==4.16.0",
+        " + typing-inspection==0.4.5",
+        " + tzdata==2026.6",
+        " + urllib3==2.8.0",
+        " + urwid==5.2.1",
+        " + watchdog==7.1.1",
+        " + wcwidth==0.9.5",
+        " + zope-event==6.2",
+        " + zope-interface==8.7",
+        "Installed 1 executable: mngr"
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "mngr is on PATH in a new shell",
+      "source": "mngr README, Manual install",
+      "command": "mngr --version",
+      "ok": true,
+      "exit": 0,
+      "seconds": 1.6,
+      "tail": [
+        "mngr 0.3.1"
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "Check system dependencies",
+      "source": "install.sh step 3 (mngr dependencies)",
+      "command": "mngr dependencies",
+      "ok": false,
+      "exit": 1,
+      "seconds": 0.6,
+      "tail": [
+        "System dependencies (LINUX)",
+        "  git       [core]  ok  (source control)",
+        "  tmux      [core]  ok  (agent session management)",
+        "  jq        [core]  ok  (JSON processing)",
+        "  ssh     [optional]  ok  (interactive connect to remote agents; transport for rsync and git over SSH)",
+        "  claude  [optional]  missing  (Claude agent type)",
+        "  rsync   [optional]  missing  (file sync)",
+        "  unison  [optional]  missing  (pair operations (continuous file sync))",
+        "3 missing dependency(ies). Use --install interactive to choose what to install."
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "Install Claude Code",
+      "source": "mngr README, Manual install (optional dep: claude)",
+      "command": "curl -fsSL https://claude.ai/install.sh | bash && claude --version",
+      "ok": true,
+      "exit": 0,
+      "seconds": 7.2,
+      "tail": [
+        "Setting up Claude Code...",
+        "Checking installation\u2026",
+        "Installing Claude Code native build latest\u2026",
+        "Setting up launcher and shell integration\u2026",
+        "\u2714 Claude Code successfully installed!",
+        "  Version: 2.1.334",
+        "  Location: ~/.local/bin/claude",
+        "  Next: Run claude to get started",
+        "\u2705 Installation complete!",
+        "2.1.334 (Claude Code)"
+      ]
+    },
+    {
+      "id": "S6",
+      "title": "Make a project with one commit",
+      "source": "any first run",
+      "command": "mkdir -p ~/demo && cd ~/demo && git init -q && git config user.email new@user.test && git config user.name \"New User\" && echo \"# demo\" > README.md && git add . && git commit -qm init",
+      "ok": true,
+      "exit": 0,
+      "seconds": 0.0,
+      "tail": []
+    },
+    {
+      "id": "S7",
+      "title": "First example: mngr create with a message",
+      "source": "mngr README, first example",
+      "command": "cd ~/demo && timeout 180 mngr create first --yes --no-connect --pass-env ANTHROPIC_API_KEY --message 'Reply with one word: hello'",
+      "ok": false,
+      "exit": 1,
+      "seconds": 0.6,
+      "tail": [
+        "Error: No agent type provided. Set a default with:",
+        "    mngr config set commands.create.type <name> --scope user",
+        "Available agent types: command, headless_command.",
+        "Or see `mngr create --help` for how to set it per-command.  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"
+      ]
+    },
+    {
+      "id": "S8",
+      "title": "Follow the error: set claude as the default",
+      "source": "mngr create error text",
+      "command": "cd ~/demo && mngr config set commands.create.type claude --scope user && timeout 180 mngr create first --yes --no-connect --message \"Reply with one word: hello\"",
+      "ok": false,
+      "exit": 1,
+      "seconds": 1.1,
+      "tail": [
+        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/cab1803c016b43799a83f076e8f712bb/settings.toml)",
+        "Error: Unknown agent type 'claude'.  [This plugin is provided by 'imbue-mngr-claude' (Claude agent type plugin for mngr). Install it (e.g. reinstall the mngr uv tool with '--with imbue-mngr-claude') and ensure the plugin is enabled.]"
+      ]
+    },
+    {
+      "id": "S9",
+      "title": "Agent is listed",
+      "source": "mngr README, mngr list",
+      "command": "cd ~/demo && mngr list",
+      "ok": false,
+      "exit": 0,
+      "seconds": 0.7,
+      "tail": [
+        "No agents found"
+      ]
+    },
+    {
+      "id": "S10",
+      "title": "Agent scripts run cleanly (no missing tools)",
+      "source": "agent tmux pane",
+      "command": "cd ~/demo && out=$(mngr capture first 2>&1); printf \"%s\\n\" \"$out\" | tail -40; ! printf \"%s\" \"$out\" | grep -q \"command not found\"",
+      "ok": true,
+      "exit": 0,
+      "seconds": 0.6,
+      "tail": [
+        "Error: Could not find agent with ID or name: first  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"
+      ]
+    },
+    {
+      "id": "S11",
+      "title": "Agent answered (transcript has a reply)",
+      "source": "mngr README, mngr transcript",
+      "command": "cd ~/demo && mngr transcript first",
+      "ok": false,
+      "exit": 1,
+      "seconds": 0.6,
+      "tail": [
+        "Error: Could not find agent with ID or name: first  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"
+      ]
+    }
+  ]
+}
