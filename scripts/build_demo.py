@@ -73,7 +73,9 @@ def load(results: Path) -> dict:
     for mode in ("as_documented", "with_fixes"):
         replay[mode] = json.loads((results / "replay" / f"replay_{mode}.json").read_text())
     tri = json.loads((results / "triage" / "report.json").read_text())
-    repos = " and ".join(f"{k.split('/')[1]} ({v})" for k, v in tri["repos"].items())
+    open_repos = [f"{v} on {k.split('/')[1]}" for k, v in tri["repos"].items() if v]
+    none_open = [k.split("/")[1] for k, v in tri["repos"].items() if not v]
+    repos = " and ".join(open_repos) + (f" ({', '.join(none_open)} had none open)" if none_open else "")
     keep = ("repo", "number", "title", "url", "summary", "draft_reply", "doc_link")
     slim = lambda rows: [{k: r[k] for k in keep} for r in rows]
     return {
@@ -81,7 +83,7 @@ def load(results: Path) -> dict:
         "why": {m: why(r) for m, r in replay.items()},
         "findings": FINDINGS,
         "triage": {
-            "lead": f"Week of {tri['run_date']}. Read every open issue on {repos}, sorted each by theme and owner, "
+            "lead": f"Week of {tri['run_date']}. Read every open issue, {repos}, sorted each by theme and owner, "
             f"and drafted {tri['drafts_ready']} replies for a person to edit. Nothing was posted.",
             "issues": tri["issues"],
             "first_run": slim(tri["first_run"]),
@@ -103,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "index.html")
     args = ap.parse_args(argv)
     data = json.dumps(load(args.results), ensure_ascii=False).replace("</", "<\\/")
+    # House style has no en or em dashes, even inside quoted issue titles.
+    data = data.replace(" \u2014 ", ", ").replace(" \u2013 ", ", ").replace("\u2014", ", ").replace("\u2013", "-")
     page = (ROOT / "docs" / "template.html").read_text()
     if "/*DATA*/null" not in page:
         sys.exit("template has no /*DATA*/null placeholder")

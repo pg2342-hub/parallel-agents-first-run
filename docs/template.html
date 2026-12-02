@@ -129,7 +129,7 @@ button.tile[aria-expanded=true]{border-color:var(--ink);box-shadow:0 0 0 1.5px v
 <p class="note" id="triageLead"></p>
 <div class="score" id="tstats"></div>
 <div class="themes" id="themes"></div>
-<h3>Blocking new users in their first hour</h3>
+<h3>Flagged as first-hour blockers, for a person to confirm</h3>
 <ul class="list" id="firstrun"></ul>
 <h3>Already answered by the docs</h3>
 <ul class="list" id="docsans"></ul>
@@ -188,7 +188,7 @@ function render(){
 document.getElementById("findings").innerHTML=D.findings.map(f=>`<div><h3>${esc(f.title)}</h3><p>${esc(f.body)}</p><pre>${esc(f.fix)}</pre></div>`).join("");
 const T=D.triage;
 document.getElementById("triageLead").textContent=T.lead;
-document.getElementById("tstats").innerHTML=[[T.issues,"open issues read"],[T.first_run.length,"blocking new users in their first hour"],[T.docs_answer.length,"already answered by the docs"],[`$${T.cost_usd.toFixed(2)}`,`total, ${T.mean_seconds} s per issue`]].map(s=>`<div><b>${s[0]}</b>${s[1]}</div>`).join("");
+document.getElementById("tstats").innerHTML=[[T.issues,"open issues read"],[T.first_run.length,"flagged as first-hour blockers"],[T.docs_answer.length,"already answered by the docs"],[`$${T.cost_usd.toFixed(2)}`,`total, ${T.mean_seconds} s per issue`]].map(s=>`<div><b>${s[0]}</b>${s[1]}</div>`).join("");
 (function(){const th=T.by_theme, max=Math.max(...th.map(x=>x[1]),1), rowh=26, lw=230, w=720, bw=w-lw-50;
   let s=`<svg viewBox="0 0 ${w} ${th.length*rowh+4}" role="img" aria-label="Open issues by theme">`;
   th.forEach((x,i)=>{const y=i*rowh;const len=Math.max(2,bw*x[1]/max);

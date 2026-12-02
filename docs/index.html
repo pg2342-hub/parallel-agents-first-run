@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- demo-chrome --><meta name="theme-color" content="#ffffff"><link rel="icon" href="https://pranavgudise.dev/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="https://pranavgudise.dev/kit/demo.css"><!-- /demo-chrome -->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallel Agents First Run</title>
+<meta name="description" content="A new user's first run of mngr on a clean machine, step by step, as documented and with three fixes; plus a weekly triage of the open GitHub issues for mngr and Sculptor.">
+<style>
+.head h1{margin:40px 0 14px}
+.head .lead{max-width:42em}
+.board{margin:32px 0 0;border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;overflow:hidden;scroll-margin-top:24px}
+.bar-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px 24px;border-bottom:1px solid var(--rule)}
+.seg{display:flex;width:fit-content;max-width:100%;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+.seg button{min-height:38px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--ink-2);font:500 15px/1 var(--sans);cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-checked=true]{background:var(--ink);color:var(--paper)}
+.cap{margin:0;color:var(--ink-2);font-size:15px}
+.vline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:22px 24px 6px}
+.vline h2{all:unset;display:block;font:300 34px/1.1 var(--serif)}
+.vline p{grid-column:1/-1;margin:0;font-size:17px;max-width:46em}
+.gate{justify-self:end;display:inline-flex;align-items:center;min-height:34px;padding:0 16px;border-radius:999px;font:500 13px/1 var(--mono);letter-spacing:.06em;white-space:nowrap}
+.gate.nogo{background:var(--ink);color:var(--paper)}
+.gate.go{background:var(--green-wash);color:var(--green)}
+.path{padding:14px 24px 4px}
+.path svg{display:block;width:100%;height:auto;overflow:visible}
+.path text{font-family:var(--mono);font-size:11px;fill:var(--ink-2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:14px 24px 22px}
+button.tile{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0 14px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-align:left;font:inherit;cursor:pointer;overflow:hidden;transition:border-color .2s,transform .2s var(--ease)}
+button.tile::before{content:"";display:block;height:5px;margin:0 -14px 4px}
+button.tile.t-pass::before{background:var(--green)}
+button.tile.t-fail::before{background:var(--ink)}
+button.tile.t-fix::before{background:repeating-linear-gradient(90deg,var(--green) 0 8px,transparent 8px 12px)}
+button.tile:hover{border-color:var(--ink);transform:translateY(-2px)}
+button.tile[aria-expanded=true]{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.tile .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tile .code{font:400 12.5px/1 var(--mono);color:var(--ink-2)}
+.tile .name{font:300 18px/1.2 var(--serif);min-height:2.4em}
+.tile .src{font-size:12.5px;color:var(--ink-2);margin-top:auto}
+.badge{min-height:24px;padding:0 10px;font-size:11.5px}
+.detail{border-top:1px solid var(--rule);padding:18px 24px 20px;background:var(--paper)}
+.detail h3{margin:0 0 6px;font:300 22px/1.2 var(--serif)}
+.detail .hint{margin:0;color:var(--ink-2);font-size:15px}
+.detail pre{margin:10px 0 0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;max-height:320px;overflow:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;padding:12px 24px;border-top:1px solid var(--rule);color:var(--ink-2);font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend .lp{background:var(--green)}.legend .lf{background:var(--ink)}.legend .lx{background:repeating-linear-gradient(90deg,var(--green) 0 4px,transparent 4px 6px);box-shadow:inset 0 0 0 1px var(--green)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:56px;align-items:start}
+.content h2{scroll-margin-top:24px}
+.side{position:sticky;top:24px;margin-top:64px;display:grid;gap:22px;font-size:14px;color:var(--ink-2)}
+.side h3{margin:0 0 6px;font:500 13px/1.3 var(--sans);color:var(--ink)}
+.side p{margin:0}
+.side nav a{display:block;padding:5px 0;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--rule-soft)}
+.side nav a:hover{color:var(--ink)}
+.side pre{font-size:12px;margin:6px 0 0;white-space:pre-wrap;word-break:break-all}
+.note{color:var(--ink-2);font-size:15px;max-width:44em;margin-top:14px}
+.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;overflow:hidden}
+.score div{padding:18px 20px;font-size:14px;color:var(--ink-2);line-height:1.4}
+.score div+div{border-left:1px solid var(--rule)}
+.score b{display:block;font:300 34px/1.1 var(--serif);color:var(--ink);margin-bottom:6px}
+.score b small{font-size:20px;color:var(--ink-2)}
+.themes svg{display:block;width:100%;height:auto;margin-top:16px}
+.themes text{font-family:var(--sans);font-size:13px;fill:var(--ink)}
+.themes text.n{font-family:var(--mono);fill:var(--ink-2)}
+.list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;overflow:hidden}
+.list li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;margin:0;padding:12px 20px;border-top:1px solid var(--rule-soft)}
+.list li:first-child{border-top:0}
+.list .u{font:400 13px/1.5 var(--mono);color:var(--ink-2)}
+.list .u a{color:var(--ink-2)}
+.list .d{grid-column:2;font-size:14px;color:var(--ink-2)}
+.list details{grid-column:2;font-size:14px}
+.list details p{margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule-soft);border-radius:10px;background:var(--paper)}
+.fixes{display:grid;gap:12px}
+.fixes div{border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;padding:16px 20px}
+.fixes h3{margin:0 0 6px;font:300 21px/1.2 var(--serif)}
+.fixes p{margin:0 0 8px;font-size:15px}
+.fixes pre{margin:0;white-space:pre-wrap;font-size:12.5px}
+@media (max-width:1000px){
+ .layout{grid-template-columns:minmax(0,1fr);gap:0}
+ .side{position:static;margin-top:48px}
+ .score{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .score div:nth-child(3){border-left:0}
+ .score div:nth-child(n+3){border-top:1px solid var(--rule)}
+}
+@media (max-width:700px){
+ .bar-top,.vline,.path,.tiles,.detail,.legend{padding-left:16px;padding-right:16px}
+ .vline h2{font-size:28px}.vline p{font-size:16px}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ button.tile{padding:0 11px 10px}button.tile::before{margin:0 -11px 2px}
+ .tile .name{font-size:16px}.tile .top{flex-wrap:wrap}
+ .seg button{padding:0 12px;font-size:14px}
+ .list li{grid-template-columns:minmax(0,1fr);padding:12px 16px}.list .d,.list details{grid-column:1}
+}
+@media (prefers-reduced-motion:reduce){button.tile{transition:none}}
+</style>
+</head>
+<body>
+<!-- demo-chrome --><header class="demo-top"><a class="demo-brand" href="https://pranavgudise.dev/"><svg class="demo-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><g class="n"><path class="f" d="M15.5 8.5 L 13.4 13.4 L 8.5 15.5 L 10.6 10.6 Z"/></g><circle class="p" cx="12" cy="12" r=".7"/></svg><span>Pranav Gudise</span></a><a class="pill" href="https://github.com/pg2342-hub/parallel-agents-first-run">Code on GitHub</a></header><!-- /demo-chrome -->
+
+<main>
+<div class="head">
+<h1>First run of parallel coding agents</h1>
+<p class="lead">A user success kit for mngr and Sculptor, Imbue's open-source tools for running coding agents in parallel. It replays a new user's first mngr run on a clean machine every week, checks a machine before that first run, and reads the open GitHub issues on both repos to draft replies and a weekly feedback report.</p>
+</div>
+
+<section class="board" id="board" aria-labelledby="verdict-h">
+  <div class="bar-top">
+    <div class="seg" role="radiogroup" aria-label="Which first run to show">
+      <button type="button" role="radio" aria-checked="true" data-v="as_documented">As documented</button>
+      <button type="button" role="radio" aria-checked="false" data-v="with_fixes" tabindex="-1">With the kit's fixes</button>
+    </div>
+    <p class="cap" id="cap"></p>
+  </div>
+  <div class="vline" aria-live="polite">
+    <h2 id="verdict-h"></h2>
+    <span class="gate" id="gate"></span>
+    <p id="takeaway"></p>
+  </div>
+  <div class="path" id="path" aria-hidden="true"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="detail" id="stepDetail" aria-live="polite"></div>
+  <div class="legend"><span><i class="lp"></i>Step passed</span><span><i class="lf"></i>Step failed</span><span><i class="lx"></i>Fix the kit adds</span><span id="runmeta"></span></div>
+</section>
+
+<div class="layout">
+<div class="content">
+
+<h2 id="found">What the first run found</h2>
+<div class="fixes" id="findings"></div>
+
+<h2 id="triage">This week's issue triage</h2>
+<p class="note" id="triageLead"></p>
+<div class="score" id="tstats"></div>
+<div class="themes" id="themes"></div>
+<h3>Flagged as first-hour blockers, for a person to confirm</h3>
+<ul class="list" id="firstrun"></ul>
+<h3>Already answered by the docs</h3>
+<ul class="list" id="docsans"></ul>
+<p class="note">Every reply is a draft for a person to edit and post. Rules run after the model: a link must come from the repos' own docs, a draft that promises a fix or claims a reproduction is held, and security issues go to engineering with no draft.</p>
+
+<h2 id="doctor-h">What the doctor checks</h2>
+<div class="scroll"><table id="doctor"><thead><tr><th>Check</th><th>Why a new user needs it</th><th>Tool</th></tr></thead><tbody></tbody></table></div>
+</div>
+
+<aside class="side" aria-label="About this build">
+  <nav aria-label="On this page"><a href="#board">First-run replay</a><a href="#found">What the first run found</a><a href="#triage">Issue triage</a><a href="#doctor-h">What the doctor checks</a></nav>
+  <div><h3>Data</h3><p id="datanote"></p></div>
+  <div><h3>Run it yourself</h3><p>Python 3.10 or later. Docker for the replay, an Anthropic API key for triage.</p><pre>uvx --from git+https://github.com/pg2342-hub/parallel-agents-first-run first-run-doctor
+./replay/run.sh
+first-run-triage --repo imbue-ai/mngr --docs ../mngr</pre></div>
+  <div><a class="pill" href="https://github.com/pg2342-hub/parallel-agents-first-run">Code on GitHub</a></div>
+</aside>
+</div>
+</main>
+<script>
+const D = {"replay": {"as_documented": {"mode": "as_documented", "date": "2026-12-02", "api_key": true, "image": "ubuntu:24.04", "passed": 6, "total": 11, "first_failure": "S7", "steps": [{"id": "S1", "title": "Install uv", "source": "mngr README, Manual install", "command": "curl -LsSf https://astral.sh/uv/install.sh | sh", "ok": true, "exit": 0, "seconds": 0.6, "tail": ["downloading uv 0.13.12 x86_64-unknown-linux-gnu", "installing to /home/newuser/.local/bin", "  uv", "  uvx", "everything's installed!"]}, {"id": "S2", "title": "Install mngr with uv", "source": "mngr README, Manual install", "command": "uv tool install imbue-mngr", "ok": true, "exit": 0, "seconds": 1.2, "tail": [" + typeguard==4.6.1", " + types-paramiko==5.1.0.20261125", " + typing-extensions==4.16.0", " + typing-inspection==0.4.5", " + tzdata==2026.6", " + urllib3==2.8.0", " + urwid==5.2.1", " + watchdog==7.1.1", " + wcwidth==0.9.5", " + zope-event==6.2", " + zope-interface==8.7", "Installed 1 executable: mngr"]}, {"id": "S3", "title": "mngr is on PATH in a new shell", "source": "mngr README, Manual install", "command": "mngr --version", "ok": true, "exit": 0, "seconds": 2.5, "tail": ["mngr 0.3.1"]}, {"id": "S4", "title": "Core dependencies present", "source": "install.sh step 3 (mngr dependencies)", "command": "out=$(mngr dependencies 2>&1); printf \"%s\\n\" \"$out\"; ! printf \"%s\" \"$out\" | grep -Eq \"\\[core\\] +missing\"", "ok": true, "exit": 0, "seconds": 0.9, "tail": ["System dependencies (LINUX)", "  git       [core]  ok  (source control)", "  tmux      [core]  ok  (agent session management)", "  jq        [core]  ok  (JSON processing)", "  ssh     [optional]  ok  (interactive connect to remote agents; transport for rsync and git over SSH)", "  claude  [optional]  missing  (Claude agent type)", "  rsync   [optional]  missing  (file sync)", "  unison  [optional]  missing  (pair operations (continuous file sync))", "3 missing dependency(ies). Use --install interactive to choose what to install."]}, {"id": "S5", "title": "Install Claude Code", "source": "mngr README, Manual install (optional dep: claude)", "command": "curl -fsSL https://claude.ai/install.sh | bash && claude --version", "ok": true, "exit": 0, "seconds": 4.0, "tail": ["Setting up Claude Code...", "Checking installation…", "Installing Claude Code native build latest…", "Setting up launcher and shell integration…", "✔ Claude Code successfully installed!", "  Version: 2.1.334", "  Location: ~/.local/bin/claude", "  Next: Run claude to get started", "✅ Installation complete!", "2.1.334 (Claude Code)"]}, {"id": "S6", "title": "Make a project with one commit", "source": "any first run", "command": "mkdir -p ~/demo && cd ~/demo && git init -q && git config user.email new@user.test && git config user.name \"New User\" && echo \"# demo\" > README.md && git add . && git commit -qm init", "ok": true, "exit": 0, "seconds": 0.1, "tail": []}, {"id": "S7", "title": "First example: mngr create with a message", "source": "mngr README, first example", "command": "cd ~/demo && timeout 180 mngr create first --yes --no-connect --pass-env ANTHROPIC_API_KEY --message 'Reply with one word: hello'", "ok": false, "exit": 1, "seconds": 0.9, "tail": ["Error: No agent type provided. Set a default with:", "    mngr config set commands.create.type <name> --scope user", "Available agent types: command, headless_command.", "Or see `mngr create --help` for how to set it per-command.  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"]}, {"id": "S8", "title": "Follow the error: set claude as the default", "source": "mngr create error text", "command": "cd ~/demo && mngr config set commands.create.type claude --scope user && timeout 180 mngr create first --yes --no-connect --message \"Reply with one word: hello\"", "ok": false, "exit": 1, "seconds": 1.8, "tail": ["Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/61966f0a3f8345d3b421dc8b0f08ff3f/settings.toml)", "Error: Unknown agent type 'claude'.  [This plugin is provided by 'imbue-mngr-claude' (Claude agent type plugin for mngr). Install it (e.g. reinstall the mngr uv tool with '--with imbue-mngr-claude') and ensure the plugin is enabled.]"]}, {"id": "S9", "title": "Agent is listed", "source": "mngr README, mngr list", "command": "cd ~/demo && mngr list", "ok": false, "exit": 0, "seconds": 1.1, "tail": ["No agents found"]}, {"id": "S10", "title": "Agent scripts run cleanly (no missing tools)", "source": "agent tmux pane", "command": "cd ~/demo && out=$(mngr capture first 2>&1) || { printf \"%s\\n\" \"$out\"; exit 1; }; printf \"%s\\n\" \"$out\" | tail -40; ! printf \"%s\" \"$out\" | grep -q \"command not found\"", "ok": false, "exit": 1, "seconds": 0.9, "tail": ["Error: Could not find agent with ID or name: first  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"]}, {"id": "S11", "title": "Agent answered (transcript has a reply)", "source": "mngr README, mngr transcript", "command": "cd ~/demo && mngr transcript first", "ok": false, "exit": 1, "seconds": 0.9, "tail": ["Error: Could not find agent with ID or name: first  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"]}]}, "with_fixes": {"mode": "with_fixes", "date": "2026-12-02", "api_key": true, "image": "ubuntu:24.04", "passed": 13, "total": 13, "first_failure": null, "steps": [{"id": "S1", "title": "Install uv", "source": "mngr README, Manual install", "command": "curl -LsSf https://astral.sh/uv/install.sh | sh", "ok": true, "exit": 0, "seconds": 0.6, "tail": ["downloading uv 0.13.12 x86_64-unknown-linux-gnu", "installing to /home/newuser/.local/bin", "  uv", "  uvx", "everything's installed!"]}, {"id": "S2", "title": "Install mngr with uv", "source": "mngr README, Manual install", "command": "uv tool install imbue-mngr", "ok": true, "exit": 0, "seconds": 1.0, "tail": [" + typeguard==4.6.1", " + types-paramiko==5.1.0.20261125", " + typing-extensions==4.16.0", " + typing-inspection==0.4.5", " + tzdata==2026.6", " + urllib3==2.8.0", " + urwid==5.2.1", " + watchdog==7.1.1", " + wcwidth==0.9.5", " + zope-event==6.2", " + zope-interface==8.7", "Installed 1 executable: mngr"]}, {"id": "S3", "title": "mngr is on PATH in a new shell", "source": "mngr README, Manual install", "command": "mngr --version", "ok": true, "exit": 0, "seconds": 2.5, "tail": ["mngr 0.3.1"]}, {"id": "S4", "title": "Core dependencies present", "source": "install.sh step 3 (mngr dependencies)", "command": "out=$(mngr dependencies 2>&1); printf \"%s\\n\" \"$out\"; ! printf \"%s\" \"$out\" | grep -Eq \"\\[core\\] +missing\"", "ok": true, "exit": 0, "seconds": 0.9, "tail": ["System dependencies (LINUX)", "  git       [core]  ok  (source control)", "  tmux      [core]  ok  (agent session management)", "  jq        [core]  ok  (JSON processing)", "  ssh     [optional]  ok  (interactive connect to remote agents; transport for rsync and git over SSH)", "  claude  [optional]  missing  (Claude agent type)", "  rsync   [optional]  missing  (file sync)", "  unison  [optional]  missing  (pair operations (continuous file sync))", "3 missing dependency(ies). Use --install interactive to choose what to install."]}, {"id": "S5", "title": "Install Claude Code", "source": "mngr README, Manual install (optional dep: claude)", "command": "curl -fsSL https://claude.ai/install.sh | bash && claude --version", "ok": true, "exit": 0, "seconds": 4.4, "tail": ["Setting up Claude Code...", "Checking installation…", "Installing Claude Code native build latest…", "Setting up launcher and shell integration…", "✔ Claude Code successfully installed!", "  Version: 2.1.334", "  Location: ~/.local/bin/claude", "  Next: Run claude to get started", "✅ Installation complete!", "2.1.334 (Claude Code)"]}, {"id": "S6", "title": "Make a project with one commit", "source": "any first run", "command": "mkdir -p ~/demo && cd ~/demo && git init -q && git config user.email new@user.test && git config user.name \"New User\" && echo \"# demo\" > README.md && git add . && git commit -qm init", "ok": true, "exit": 0, "seconds": 0.0, "tail": []}, {"id": "F1", "title": "Install xxd (used by mngr agent scripts)", "source": "kit fix 1", "command": "sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq xxd >/dev/null && command -v xxd", "ok": true, "exit": 0, "seconds": 3.3, "tail": ["debconf: delaying package configuration, since apt-utils is not installed", "/usr/bin/xxd"]}, {"id": "F2", "title": "Add the Claude agent type plugin", "source": "kit fix 2", "command": "uv tool install --force imbue-mngr --with imbue-mngr-claude", "ok": true, "exit": 0, "seconds": 0.9, "tail": [" + typeguard==4.6.1", " + types-paramiko==5.1.0.20261125", " + typing-extensions==4.16.0", " + typing-inspection==0.4.5", " + tzdata==2026.6", " + urllib3==2.8.0", " + urwid==5.2.1", " + watchdog==7.1.1", " + wcwidth==0.9.5", " + zope-event==6.2", " + zope-interface==8.7", "Installed 1 executable: mngr"]}, {"id": "F3", "title": "Set a default agent type", "source": "kit fix 3", "command": "mngr config set commands.create.type claude --scope user", "ok": true, "exit": 0, "seconds": 2.7, "tail": ["Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/bfaf07fa1273425684bb5b0e68680362/settings.toml)"]}, {"id": "S7", "title": "First example: mngr create with a message", "source": "mngr README, first example", "command": "cd ~/demo && timeout 180 mngr create first --yes --no-connect --pass-env ANTHROPIC_API_KEY --message 'Reply with one word: hello'", "ok": true, "exit": 0, "seconds": 2.5, "tail": ["Creating agent state...", "Starting agent first ...", "Sending initial message...", "Done."]}, {"id": "S9", "title": "Agent is listed", "source": "mngr README, mngr list", "command": "cd ~/demo && mngr list", "ok": true, "exit": 0, "seconds": 1.2, "tail": ["NAME                     STATE               HOST                PROVIDER           HOST STATE         PROJECT          ", "first                    WAITING             localhost           local              RUNNING            demo             "]}, {"id": "S10", "title": "Agent scripts run cleanly (no missing tools)", "source": "agent tmux pane", "command": "cd ~/demo && out=$(mngr capture first 2>&1) || { printf \"%s\\n\" \"$out\"; exit 1; }; printf \"%s\\n\" \"$out\" | tail -40; ! printf \"%s\" \"$out\" | grep -q \"command not found\"", "ok": true, "exit": 0, "seconds": 1.0, "tail": ["❯ Reply with one word: hello", "● Hello", "✻ Churned for 4s · done 6:43 AM", "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────", "❯ ", "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────", "  ⏵⏵ auto mode on (shift+tab to cycle)"]}, {"id": "S11", "title": "Agent answered (transcript has a reply)", "source": "mngr README, mngr transcript", "command": "cd ~/demo && mngr transcript first", "ok": true, "exit": 0, "seconds": 1.0, "tail": ["[2026-12-02T06:43:01Z] user:", "Reply with one word: hello", "[2026-12-02T06:43:02Z] agent:", "Hello"]}]}}, "why": {"as_documented": "A new user following the docs stops at S7 (first example: mngr create with a message).", "with_fixes": "With the kit's three fixes, the documented first example starts an agent and it answers."}, "findings": [{"title": "No Claude agent type after the documented install", "body": "uv tool install imbue-mngr installs mngr without the Claude plugin, so the first mngr create stops with \"No agent type provided\" and offers only command and headless_command.", "fix": "uv tool install imbue-mngr --with imbue-mngr-claude\nmngr config set commands.create.type claude --scope user"}, {"title": "A fresh folder is not trusted by Claude Code", "body": "mngr create --no-connect in a new repo fails because Claude Code has not been told to trust the folder.", "fix": "mngr create first --yes --no-connect --message \"...\""}, {"title": "A failed create blocks the retry", "body": "The failed attempt leaves a stopped agent with the same name, so running the command again fails with \"already exists\".", "fix": "mngr destroy first --force   # or add --reuse to create"}, {"title": "Agent helper scripts need xxd, which the setup check does not look for", "body": "mngr_log.sh makes event IDs with xxd under set -euo pipefail, so scripts that source it stop at their first log line on machines without xxd. mngr dependencies checks git, tmux, and jq only.", "fix": "sudo apt-get install -y xxd   # macOS: brew install vim"}], "triage": {"lead": "Week of 2026-12-02. Read every open issue, 36 on mngr (sculptor had none open), sorted each by theme and owner, and drafted 34 replies for a person to edit. Nothing was posted.", "issues": 36, "first_run": [{"repo": "imbue-ai/mngr", "number": 2538, "title": "minds device id depends on a file only mngr's local provider creates, and is read only once at startup", "url": "https://github.com/imbue-ai/mngr/issues/2538", "summary": "On a fresh minds install the device id is read once at startup from a host_id file that only mngr's local provider creates later. As a result absent-host tombstoning is skipped all session with a repeated warning, and locally-hosted records created in that session get an empty hosting_device_id.", "draft_reply": "Thanks for the detailed write-up. As I understand it, minds reads the device id from MNGR_HOST_DIR/host_id once at backend construction, before the local provider's discovery has created that file. That leaves device_id empty for the whole first session: tombstoning is skipped and locally-hosted rows are recorded with an empty hosting_device_id, and the same would happen permanently if the local provider were disabled. The closest existing doc on the user-visible side of tombstoning is https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/destroyed-host-still-listed.md, but it doesn't cover this startup ordering. Could you share the minds version or commit you saw this on, and say whether records created in that first session keep the empty hosting_device_id after a restart?", "doc_link": "https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/destroyed-host-still-listed.md"}, {"repo": "imbue-ai/mngr", "number": 2470, "title": "Landing backup badge blocks on a 360s per-workspace exec, leaving \"Checking backups...\" on screen for minutes", "url": "https://github.com/imbue-ai/mngr/issues/2470", "summary": "The landing page backup badge waits on both the fast restic snapshot listing and a slow in-container verification exec with a 360s timeout, so it shows \"Checking backups...\" and hides the download link for up to six minutes per workspace.", "draft_reply": "Thanks for the detailed write-up and the code pointers. As we understand it, _handle_workspace_backups waits for both the restic listing and the in-workspace verification exec before it responds. That means a slow or unreachable workspace keeps the badge on \"Checking backups...\" and hides the download link until the 360s exec settles. The expected backup states are described at https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md. To help engineering size this, could you share roughly how long the verification exec takes on a healthy, freshly created workspace compared with a busy one, and which provider those workspaces were running on?", "doc_link": "https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md"}, {"repo": "imbue-ai/mngr", "number": 2391, "title": "install.sh fails on 'mngr config wizard', No such command 'wizard' (version skew with 0.2.17)", "url": "https://github.com/imbue-ai/mngr/issues/2391", "summary": "On a fresh macOS install, install.sh from main calls 'mngr config wizard', but the mngr 0.2.17 it installs has no such subcommand, so every install ends with an error and a warning even though setup succeeded.", "draft_reply": "Thanks for the detailed report and the root-cause trace. As we understand it, install.sh on main now calls 'mngr config wizard' (added in #2213), but the 0.2.17 release it installs doesn't have that subcommand yet, so the install finishes with an alarming error even though deps, plugins, completion and the default agent type were all set up. The available config subcommands for your version are listed at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md, and you can keep using list/get/set/edit in the meantime. We're passing this to engineering to look at the installer and release mismatch. One thing that would help: did you have an earlier mngr installed before running the script, or was this a completely clean machine?", "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md"}, {"repo": "imbue-ai/mngr", "number": 2318, "title": "\"unknown command: display-popup\" error with tmux < 3.2", "url": "https://github.com/imbue-ai/mngr/issues/2318", "summary": "On tmux older than 3.2 (3.0a on Ubuntu 20.04 under WSL2), agent creation on the first-run path fails with \"unknown command: display-popup\" because the onboarding popup hook has no tmux version guard.", "draft_reply": "Thanks for the detailed report and for tracing it to the onboarding popup hook in host.py. As we understand it, the first-run path that sets onboarding text adds a client-attached hook using display-popup, which only exists in tmux 3.2 and later, so on tmux 3.0a the hook fails and agent startup aborts. The create command options are documented at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md, but nothing there covers a minimum tmux version, so I'm passing this to engineering along with your suggestion to target 3.0 compatibility. To help them confirm the scope, could you share the full output of the failing command with verbose logging enabled, and tell us whether a plain mngr create without --adopt-session also fails on the same machine?", "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md"}, {"repo": "imbue-ai/mngr", "number": 2248, "title": "[Bug] mngr destroy crashes on local provider: \"child watchers are only available on the default loop\" (gevent subprocess from worker thread)", "url": "https://github.com/imbue-ai/mngr/issues/2248", "summary": "On macOS with mngr 0.2.17, `mngr destroy` on a local-provider agent crashes with a gevent \"child watchers are only available on the default loop\" TypeError, apparently because the local subprocess call runs from a worker thread, and `--force` does not avoid it.", "draft_reply": "Thanks for the detailed report and root-cause analysis. As I understand it, on mngr 0.2.17 on macOS, `mngr destroy` against a local-provider agent (even a STOPPED one) dies with the gevent child-watcher TypeError, and `--force` hits the same path because it calls is_running() first. The destroy command reference is here for context, though it doesn't cover this failure: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md. Several lines in the issue body came through truncated, so could you paste the full, untruncated traceback from the TypeError (ideally with any extra logging flags you can enable) so engineering can confirm the exact call path?", "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md"}, {"repo": "imbue-ai/mngr", "number": 1154, "title": "AgentStartError with tmux base-index 1: \"can't find window: 0\"", "url": "https://github.com/imbue-ai/mngr/issues/1154", "summary": "mngr create fails with AgentStartError \"can't find window: 0\" because mngr hardcodes tmux window index 0 while sourcing the user's ~/.tmux.conf, which sets base-index 1.", "draft_reply": "Thanks for the detailed report and root-cause analysis. As I understand it, when ~/.tmux.conf sets base-index 1, the session mngr creates starts at window 1, so the hardcoded :0 targets in hosts/host.py and agents/base_agent.py fail and mngr create raises AgentStartError. The create command is documented at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md, but that page doesn't cover tmux config interactions, so I'm routing this to engineering along with your proposed override. When you open the PR, could you link it here and say whether you also tested with pane-base-index 1 alone, without base-index 1?", "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md"}, {"repo": "imbue-ai/mngr", "number": 473, "title": "megathread for various issues I hit against 05fed4d4", "url": "https://github.com/imbue-ai/mngr/issues/473", "summary": "On a fresh install at commit 05fed4d4, the user hit a broken mngr --version, README and create --help examples that don't match the CLI (bare mngr, --no-connect, --in docker), a create --in-place that reported success against an existing tmux session, background output landing on the prompt, and an unclear way to start an agent with an initial message.", "draft_reply": "Thanks for writing up such a thorough first-run report. As we read it, the blockers are the --version RuntimeError after a fresh install, README and create --help examples that don't match the CLI at this commit (bare mngr, --no-connect, --in docker), and create --in-place reporting success when a tmux session named mngr-my-agent already existed. The rest are docs and UX gaps: the default model choice, what --user-command is for, background output landing on your prompt, and the long create option list. The create command reference is the closest doc for the initial-message and option questions: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md. To reproduce the --version error, could you tell us how you installed mngr (uv tool, pipx, pip, or from a repo checkout) and paste the full traceback?", "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md"}], "docs_answer": [], "by_theme": [["performance and reliability", 14], ["remote hosts and providers", 7], ["feature request", 5], ["install and setup", 3], ["security and permissions", 2], ["other", 2], ["agent types and harnesses", 2], ["workspaces, git and merging", 1]], "cost_usd": 1.3877, "mean_seconds": 4.0}, "doctor": [["Operating system", "Sculptor ships for Apple Silicon Macs and Linux; mngr runs on both.", "Sculptor, mngr"], ["git, tmux, jq", "mngr's core dependencies.", "mngr"], ["xxd", "mngr's local agent scripts make event IDs with it, and mngr dependencies does not check it.", "mngr"], ["uv and Python 3.12+", "uv installs mngr and can bring its own Python.", "mngr"], ["Claude Code CLI and login", "An agent cannot start without the CLI and an API key or Claude login.", "Sculptor, mngr"], ["mngr installed", "The CLI is on PATH and reports a version.", "mngr"], ["Claude plugin", "Without imbue-mngr-claude there is no claude agent type.", "mngr"], ["Default agent type", "Without it, a bare mngr create stops and asks for a type.", "mngr"], ["ssh, rsync (optional)", "Only needed for remote agents and file sync.", "mngr"], ["Inside a git repo", "Each agent works in its own worktree of the current repo.", "mngr"]], "datanote": "Replay run 2026-12-02 in a fresh ubuntu:24.04 container by GitHub Actions. Triage run 2026-12-02 with claude-opus-5-5 on the open issues that day. Both rerun every Monday; the raw JSON is in results/ in the repo."};
+let view = "as_documented", sel = null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CAPS = {as_documented:"Clean Ubuntu 24.04, following the mngr README's manual install and first example, with an agent name and --yes so it runs unattended.",
+              with_fixes:"The same clean machine, plus the three fixes the kit's doctor points to."};
+const seg = [...document.querySelectorAll(".seg button")];
+function show(v){view=v;sel=null;seg.forEach(b=>{const on=b.dataset.v==v;b.setAttribute("aria-checked",String(on));b.tabIndex=on?0:-1;});render();}
+seg.forEach((b,i)=>{b.addEventListener("click",()=>show(b.dataset.v));
+  b.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();const n=seg[(i+1)%seg.length];show(n.dataset.v);n.focus();});});
+function pathSvg(steps){
+  const w=720,h=54,pad=14,n=steps.length,gap=(w-2*pad)/Math.max(n-1,1);
+  let s=`<svg viewBox="0 0 ${w} ${h}" role="img"><line x1="${pad}" y1="18" x2="${w-pad}" y2="18" stroke="var(--rule)" stroke-width="2"/>`;
+  steps.forEach((st,i)=>{const x=pad+i*gap;const fix=st.id.startsWith("F");
+    const fill=st.ok?(fix?"var(--paper)":"var(--green)"):"var(--ink)";const stroke=st.ok?"var(--green)":"var(--ink)";
+    s+=`<circle cx="${x}" cy="18" r="8" fill="${fill}" stroke="${stroke}" stroke-width="2"${fix&&st.ok?' stroke-dasharray="3 2"':''}/><text x="${x}" y="46" text-anchor="middle">${esc(st.id)}</text>`;});
+  return s+"</svg>";
+}
+function render(){
+  const R=D.replay[view], steps=R.steps, ff=steps.find(s=>!s.ok);
+  document.getElementById("cap").textContent=CAPS[view];
+  const h=document.getElementById("verdict-h"), g=document.getElementById("gate"), t=document.getElementById("takeaway");
+  const passed=steps.filter(s=>s.ok).length;
+  if(ff){h.textContent=`Stops at ${ff.id}: ${ff.title.toLowerCase()}`;g.className="gate nogo";g.textContent="NEW USER STUCK";
+    t.innerHTML=`<b>${passed} of ${steps.length} steps passed.</b> ${esc(D.why[view]||"")}`;}
+  else{h.textContent="First agent runs and answers";g.className="gate go";g.textContent="FIRST RUN OK";
+    t.innerHTML=`<b>All ${steps.length} steps passed.</b> ${esc(D.why[view]||"")}`;}
+  document.getElementById("path").innerHTML=pathSvg(steps);
+  document.getElementById("tiles").innerHTML=steps.map(s=>{const fix=s.id.startsWith("F");const c=!s.ok?"t-fail":fix?"t-fix":"t-pass";
+    return `<button type="button" class="tile ${c}" data-s="${esc(s.id)}" aria-expanded="${sel==s.id}" aria-controls="stepDetail"><span class="top"><span class="code">${esc(s.id)} · ${s.seconds} s</span><span class="badge ${s.ok?"go":"no-go"}">${s.ok?"PASS":"FAIL"}</span></span><span class="name">${esc(s.title)}</span><span class="src">${esc(s.source)}</span></button>`;}).join("");
+  document.querySelectorAll("button.tile").forEach(b=>b.addEventListener("click",()=>{sel=sel==b.dataset.s?null:b.dataset.s;render();const x=document.querySelector(`button.tile[data-s="${b.dataset.s}"]`);x&&x.focus();}));
+  const det=document.getElementById("stepDetail");
+  if(sel){const s=steps.find(x=>x.id==sel);det.innerHTML=`<h3>${esc(s.id)} ${esc(s.title)}</h3><p class="hint">Command, then the last lines of its output (exit ${s.exit}). Select the step again to close.</p><pre>$ ${esc(s.command)}\n\n${esc(s.tail.join("\n"))}</pre>`;}
+  else det.innerHTML=`<p class="hint">Select a step to see the exact command and what the terminal printed.</p>`;
+  document.getElementById("runmeta").textContent=`Run ${R.date}, ${R.image}${R.api_key?", with a real Claude key":""}`;
+}
+document.getElementById("findings").innerHTML=D.findings.map(f=>`<div><h3>${esc(f.title)}</h3><p>${esc(f.body)}</p><pre>${esc(f.fix)}</pre></div>`).join("");
+const T=D.triage;
+document.getElementById("triageLead").textContent=T.lead;
+document.getElementById("tstats").innerHTML=[[T.issues,"open issues read"],[T.first_run.length,"flagged as first-hour blockers"],[T.docs_answer.length,"already answered by the docs"],[`$${T.cost_usd.toFixed(2)}`,`total, ${T.mean_seconds} s per issue`]].map(s=>`<div><b>${s[0]}</b>${s[1]}</div>`).join("");
+(function(){const th=T.by_theme, max=Math.max(...th.map(x=>x[1]),1), rowh=26, lw=230, w=720, bw=w-lw-50;
+  let s=`<svg viewBox="0 0 ${w} ${th.length*rowh+4}" role="img" aria-label="Open issues by theme">`;
+  th.forEach((x,i)=>{const y=i*rowh;const len=Math.max(2,bw*x[1]/max);
+    s+=`<text x="${lw-10}" y="${y+17}" text-anchor="end">${esc(x[0])}</text><rect x="${lw}" y="${y+5}" width="${len}" height="16" rx="3" fill="${i==0?"var(--green)":"var(--ink-2)"}"/><text class="n" x="${lw+len+8}" y="${y+17}">${x[1]}</text>`;});
+  document.getElementById("themes").innerHTML=s+"</svg>";})();
+const item=r=>`<li><span class="u"><a href="${esc(r.url)}">${esc(r.repo.split("/")[1])}#${r.number}</a></span><span>${esc(r.title)}</span><span class="d">${esc(r.summary)}</span>${r.draft_reply?`<details><summary>Drafted reply (not posted)</summary><p>${esc(r.draft_reply)}</p></details>`:""}</li>`;
+document.getElementById("firstrun").innerHTML=T.first_run.length?T.first_run.map(item).join(""):"<li><span class='u'>none</span><span>No first-hour blockers this week.</span></li>";
+document.getElementById("docsans").innerHTML=T.docs_answer.length?T.docs_answer.map(r=>item(r).replace("</span><span class=\"d\">",`</span><span class="d"><a href="${esc(r.doc_link)}">${esc(r.doc_link.split("/blob/main/")[1]||r.doc_link)}</a> · `)).join(""):"<li><span class='u'>none</span><span>No issue this week is fully answered by the docs.</span></li>";
+document.querySelector("#doctor tbody").innerHTML=D.doctor.map(c=>`<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join("");
+document.getElementById("datanote").textContent=D.datanote;
+render();
+</script>
+<!-- demo-chrome --><footer class="demo-foot"><span>A working build by <a href="https://pranavgudise.dev/">Pranav Gudise</a>. Synthetic or public data only.</span><a href="https://github.com/pg2342-hub/parallel-agents-first-run">github.com/pg2342-hub/parallel-agents-first-run</a></footer><!-- /demo-chrome -->
+</body>
+</html>

@@ -34,3 +34,5 @@ jobs:
           git add results/replay
           git commit -qm "Weekly replay results" || exit 0
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+      - name: Rebuild and publish the demo page
+        run: ./scripts/publish_page.sh
