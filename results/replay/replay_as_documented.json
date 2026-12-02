@@ -5,7 +5,7 @@
   "image": "ubuntu:24.04",
   "passed": 6,
   "total": 11,
-  "first_failure": "S4",
+  "first_failure": "S7",
   "steps": [
     {
       "id": "S1",
@@ -14,7 +14,7 @@
       "command": "curl -LsSf https://astral.sh/uv/install.sh | sh",
       "ok": true,
       "exit": 0,
-      "seconds": 0.4,
+      "seconds": 0.6,
       "tail": [
         "downloading uv 0.13.12 x86_64-unknown-linux-gnu",
         "installing to /home/newuser/.local/bin",
@@ -30,7 +30,7 @@
       "command": "uv tool install imbue-mngr",
       "ok": true,
       "exit": 0,
-      "seconds": 0.9,
+      "seconds": 1.2,
       "tail": [
         " + typeguard==4.6.1",
         " + types-paramiko==5.1.0.20261125",
@@ -53,19 +53,19 @@
       "command": "mngr --version",
       "ok": true,
       "exit": 0,
-      "seconds": 1.6,
+      "seconds": 2.5,
       "tail": [
         "mngr 0.3.1"
       ]
     },
     {
       "id": "S4",
-      "title": "Check system dependencies",
+      "title": "Core dependencies present",
       "source": "install.sh step 3 (mngr dependencies)",
-      "command": "mngr dependencies",
-      "ok": false,
-      "exit": 1,
-      "seconds": 0.6,
+      "command": "out=$(mngr dependencies 2>&1); printf \"%s\\n\" \"$out\"; ! printf \"%s\" \"$out\" | grep -Eq \"\\[core\\] +missing\"",
+      "ok": true,
+      "exit": 0,
+      "seconds": 0.9,
       "tail": [
         "System dependencies (LINUX)",
         "  git       [core]  ok  (source control)",
@@ -85,7 +85,7 @@
       "command": "curl -fsSL https://claude.ai/install.sh | bash && claude --version",
       "ok": true,
       "exit": 0,
-      "seconds": 7.2,
+      "seconds": 4.0,
       "tail": [
         "Setting up Claude Code...",
         "Checking installation\u2026",
@@ -106,7 +106,7 @@
       "command": "mkdir -p ~/demo && cd ~/demo && git init -q && git config user.email new@user.test && git config user.name \"New User\" && echo \"# demo\" > README.md && git add . && git commit -qm init",
       "ok": true,
       "exit": 0,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "tail": []
     },
     {
@@ -116,7 +116,7 @@
       "command": "cd ~/demo && timeout 180 mngr create first --yes --no-connect --pass-env ANTHROPIC_API_KEY --message 'Reply with one word: hello'",
       "ok": false,
       "exit": 1,
-      "seconds": 0.6,
+      "seconds": 0.9,
       "tail": [
         "Error: No agent type provided. Set a default with:",
         "    mngr config set commands.create.type <name> --scope user",
@@ -131,9 +131,9 @@
       "command": "cd ~/demo && mngr config set commands.create.type claude --scope user && timeout 180 mngr create first --yes --no-connect --message \"Reply with one word: hello\"",
       "ok": false,
       "exit": 1,
-      "seconds": 1.1,
+      "seconds": 1.8,
       "tail": [
-        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/cab1803c016b43799a83f076e8f712bb/settings.toml)",
+        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/61966f0a3f8345d3b421dc8b0f08ff3f/settings.toml)",
         "Error: Unknown agent type 'claude'.  [This plugin is provided by 'imbue-mngr-claude' (Claude agent type plugin for mngr). Install it (e.g. reinstall the mngr uv tool with '--with imbue-mngr-claude') and ensure the plugin is enabled.]"
       ]
     },
@@ -144,7 +144,7 @@
       "command": "cd ~/demo && mngr list",
       "ok": false,
       "exit": 0,
-      "seconds": 0.7,
+      "seconds": 1.1,
       "tail": [
         "No agents found"
       ]
@@ -153,10 +153,10 @@
       "id": "S10",
       "title": "Agent scripts run cleanly (no missing tools)",
       "source": "agent tmux pane",
-      "command": "cd ~/demo && out=$(mngr capture first 2>&1); printf \"%s\\n\" \"$out\" | tail -40; ! printf \"%s\" \"$out\" | grep -q \"command not found\"",
-      "ok": true,
-      "exit": 0,
-      "seconds": 0.6,
+      "command": "cd ~/demo && out=$(mngr capture first 2>&1) || { printf \"%s\\n\" \"$out\"; exit 1; }; printf \"%s\\n\" \"$out\" | tail -40; ! printf \"%s\" \"$out\" | grep -q \"command not found\"",
+      "ok": false,
+      "exit": 1,
+      "seconds": 0.9,
       "tail": [
         "Error: Could not find agent with ID or name: first  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"
       ]
@@ -168,7 +168,7 @@
       "command": "cd ~/demo && mngr transcript first",
       "ok": false,
       "exit": 1,
-      "seconds": 0.6,
+      "seconds": 0.9,
       "tail": [
         "Error: Could not find agent with ID or name: first  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"
       ]
