@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallel Agents First Run</title>
+<meta name="description" content="A new user's first run of mngr on a clean machine, step by step, as documented and with three fixes; plus a weekly triage of the open GitHub issues for mngr and Sculptor.">
+<style>
+.head h1{margin:40px 0 14px}
+.head .lead{max-width:42em}
+.board{margin:32px 0 0;border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;overflow:hidden;scroll-margin-top:24px}
+.bar-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px 24px;border-bottom:1px solid var(--rule)}
+.seg{display:flex;width:fit-content;max-width:100%;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+.seg button{min-height:38px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--ink-2);font:500 15px/1 var(--sans);cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-checked=true]{background:var(--ink);color:var(--paper)}
+.cap{margin:0;color:var(--ink-2);font-size:15px}
+.vline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:22px 24px 6px}
+.vline h2{all:unset;display:block;font:300 34px/1.1 var(--serif)}
+.vline p{grid-column:1/-1;margin:0;font-size:17px;max-width:46em}
+.gate{justify-self:end;display:inline-flex;align-items:center;min-height:34px;padding:0 16px;border-radius:999px;font:500 13px/1 var(--mono);letter-spacing:.06em;white-space:nowrap}
+.gate.nogo{background:var(--ink);color:var(--paper)}
+.gate.go{background:var(--green-wash);color:var(--green)}
+.path{padding:14px 24px 4px}
+.path svg{display:block;width:100%;height:auto;overflow:visible}
+.path text{font-family:var(--mono);font-size:11px;fill:var(--ink-2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:14px 24px 22px}
+button.tile{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0 14px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);text-align:left;font:inherit;cursor:pointer;overflow:hidden;transition:border-color .2s,transform .2s var(--ease)}
+button.tile::before{content:"";display:block;height:5px;margin:0 -14px 4px}
+button.tile.t-pass::before{background:var(--green)}
+button.tile.t-fail::before{background:var(--ink)}
+button.tile.t-fix::before{background:repeating-linear-gradient(90deg,var(--green) 0 8px,transparent 8px 12px)}
+button.tile:hover{border-color:var(--ink);transform:translateY(-2px)}
+button.tile[aria-expanded=true]{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.tile .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tile .code{font:400 12.5px/1 var(--mono);color:var(--ink-2)}
+.tile .name{font:300 18px/1.2 var(--serif);min-height:2.4em}
+.tile .src{font-size:12.5px;color:var(--ink-2);margin-top:auto}
+.badge{min-height:24px;padding:0 10px;font-size:11.5px}
+.detail{border-top:1px solid var(--rule);padding:18px 24px 20px;background:var(--paper)}
+.detail h3{margin:0 0 6px;font:300 22px/1.2 var(--serif)}
+.detail .hint{margin:0;color:var(--ink-2);font-size:15px}
+.detail pre{margin:10px 0 0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;max-height:320px;overflow:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;padding:12px 24px;border-top:1px solid var(--rule);color:var(--ink-2);font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend .lp{background:var(--green)}.legend .lf{background:var(--ink)}.legend .lx{background:repeating-linear-gradient(90deg,var(--green) 0 4px,transparent 4px 6px);box-shadow:inset 0 0 0 1px var(--green)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:56px;align-items:start}
+.content h2{scroll-margin-top:24px}
+.side{position:sticky;top:24px;margin-top:64px;display:grid;gap:22px;font-size:14px;color:var(--ink-2)}
+.side h3{margin:0 0 6px;font:500 13px/1.3 var(--sans);color:var(--ink)}
+.side p{margin:0}
+.side nav a{display:block;padding:5px 0;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--rule-soft)}
+.side nav a:hover{color:var(--ink)}
+.side pre{font-size:12px;margin:6px 0 0;white-space:pre-wrap;word-break:break-all}
+.note{color:var(--ink-2);font-size:15px;max-width:44em;margin-top:14px}
+.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;overflow:hidden}
+.score div{padding:18px 20px;font-size:14px;color:var(--ink-2);line-height:1.4}
+.score div+div{border-left:1px solid var(--rule)}
+.score b{display:block;font:300 34px/1.1 var(--serif);color:var(--ink);margin-bottom:6px}
+.score b small{font-size:20px;color:var(--ink-2)}
+.themes svg{display:block;width:100%;height:auto;margin-top:16px}
+.themes text{font-family:var(--sans);font-size:13px;fill:var(--ink)}
+.themes text.n{font-family:var(--mono);fill:var(--ink-2)}
+.list{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;overflow:hidden}
+.list li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 14px;margin:0;padding:12px 20px;border-top:1px solid var(--rule-soft)}
+.list li:first-child{border-top:0}
+.list .u{font:400 13px/1.5 var(--mono);color:var(--ink-2)}
+.list .u a{color:var(--ink-2)}
+.list .d{grid-column:2;font-size:14px;color:var(--ink-2)}
+.list details{grid-column:2;font-size:14px}
+.list details p{margin:6px 0 0;padding:10px 12px;border:1px solid var(--rule-soft);border-radius:10px;background:var(--paper)}
+.fixes{display:grid;gap:12px}
+.fixes div{border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;padding:16px 20px}
+.fixes h3{margin:0 0 6px;font:300 21px/1.2 var(--serif)}
+.fixes p{margin:0 0 8px;font-size:15px}
+.fixes pre{margin:0;white-space:pre-wrap;font-size:12.5px}
+@media (max-width:1000px){
+ .layout{grid-template-columns:minmax(0,1fr);gap:0}
+ .side{position:static;margin-top:48px}
+ .score{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .score div:nth-child(3){border-left:0}
+ .score div:nth-child(n+3){border-top:1px solid var(--rule)}
+}
+@media (max-width:700px){
+ .bar-top,.vline,.path,.tiles,.detail,.legend{padding-left:16px;padding-right:16px}
+ .vline h2{font-size:28px}.vline p{font-size:16px}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ button.tile{padding:0 11px 10px}button.tile::before{margin:0 -11px 2px}
+ .tile .name{font-size:16px}.tile .top{flex-wrap:wrap}
+ .seg button{padding:0 12px;font-size:14px}
+ .list li{grid-template-columns:minmax(0,1fr);padding:12px 16px}.list .d,.list details{grid-column:1}
+}
+@media (prefers-reduced-motion:reduce){button.tile{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="head">
+<h1>First run of parallel coding agents</h1>
+<p class="lead">A user success kit for mngr and Sculptor, Imbue's open-source tools for running coding agents in parallel. It replays a new user's first mngr run on a clean machine every week, checks a machine before that first run, and reads the open GitHub issues on both repos to draft replies and a weekly feedback report.</p>
+</div>
+
+<section class="board" id="board" aria-labelledby="verdict-h">
+  <div class="bar-top">
+    <div class="seg" role="radiogroup" aria-label="Which first run to show">
+      <button type="button" role="radio" aria-checked="true" data-v="as_documented">As documented</button>
+      <button type="button" role="radio" aria-checked="false" data-v="with_fixes" tabindex="-1">With the kit's fixes</button>
+    </div>
+    <p class="cap" id="cap"></p>
+  </div>
+  <div class="vline" aria-live="polite">
+    <h2 id="verdict-h"></h2>
+    <span class="gate" id="gate"></span>
+    <p id="takeaway"></p>
+  </div>
+  <div class="path" id="path" aria-hidden="true"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="detail" id="stepDetail" aria-live="polite"></div>
+  <div class="legend"><span><i class="lp"></i>Step passed</span><span><i class="lf"></i>Step failed</span><span><i class="lx"></i>Fix the kit adds</span><span id="runmeta"></span></div>
+</section>
+
+<div class="layout">
+<div class="content">
+
+<h2 id="found">What the first run found</h2>
+<div class="fixes" id="findings"></div>
+
+<h2 id="triage">This week's issue triage</h2>
+<p class="note" id="triageLead"></p>
+<div class="score" id="tstats"></div>
+<div class="themes" id="themes"></div>
+<h3>Flagged as first-hour blockers, for a person to confirm</h3>
+<ul class="list" id="firstrun"></ul>
+<h3>Already answered by the docs</h3>
+<ul class="list" id="docsans"></ul>
+<p class="note">Every reply is a draft for a person to edit and post. Rules run after the model: a link must come from the repos' own docs, a draft that promises a fix or claims a reproduction is held, and security issues go to engineering with no draft.</p>
+
+<h2 id="doctor-h">What the doctor checks</h2>
+<div class="scroll"><table id="doctor"><thead><tr><th>Check</th><th>Why a new user needs it</th><th>Tool</th></tr></thead><tbody></tbody></table></div>
+</div>
+
+<aside class="side" aria-label="About this build">
+  <nav aria-label="On this page"><a href="#board">First-run replay</a><a href="#found">What the first run found</a><a href="#triage">Issue triage</a><a href="#doctor-h">What the doctor checks</a></nav>
+  <div><h3>Data</h3><p id="datanote"></p></div>
+  <div><h3>Run it yourself</h3><p>Python 3.10 or later. Docker for the replay, an Anthropic API key for triage.</p><pre>uvx --from git+https://github.com/pg2342-hub/parallel-agents-first-run first-run-doctor
+./replay/run.sh
+first-run-triage --repo imbue-ai/mngr --docs ../mngr</pre></div>
+  <div><a class="pill" href="https://github.com/pg2342-hub/parallel-agents-first-run">Code on GitHub</a></div>
+</aside>
+</div>
+</main>
+<script>
+const D = /*DATA*/null;
+let view = "as_documented", sel = null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CAPS = {as_documented:"Clean Ubuntu 24.04, following the mngr README's manual install and first example, with an agent name and --yes so it runs unattended.",
+              with_fixes:"The same clean machine, plus the three fixes the kit's doctor points to."};
+const seg = [...document.querySelectorAll(".seg button")];
+function show(v){view=v;sel=null;seg.forEach(b=>{const on=b.dataset.v==v;b.setAttribute("aria-checked",String(on));b.tabIndex=on?0:-1;});render();}
+seg.forEach((b,i)=>{b.addEventListener("click",()=>show(b.dataset.v));
+  b.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();const n=seg[(i+1)%seg.length];show(n.dataset.v);n.focus();});});
+function pathSvg(steps){
+  const w=720,h=54,pad=14,n=steps.length,gap=(w-2*pad)/Math.max(n-1,1);
+  let s=`<svg viewBox="0 0 ${w} ${h}" role="img"><line x1="${pad}" y1="18" x2="${w-pad}" y2="18" stroke="var(--rule)" stroke-width="2"/>`;
+  steps.forEach((st,i)=>{const x=pad+i*gap;const fix=st.id.startsWith("F");
+    const fill=st.ok?(fix?"var(--paper)":"var(--green)"):"var(--ink)";const stroke=st.ok?"var(--green)":"var(--ink)";
+    s+=`<circle cx="${x}" cy="18" r="8" fill="${fill}" stroke="${stroke}" stroke-width="2"${fix&&st.ok?' stroke-dasharray="3 2"':''}/><text x="${x}" y="46" text-anchor="middle">${esc(st.id)}</text>`;});
+  return s+"</svg>";
+}
+function render(){
+  const R=D.replay[view], steps=R.steps, ff=steps.find(s=>!s.ok);
+  document.getElementById("cap").textContent=CAPS[view];
+  const h=document.getElementById("verdict-h"), g=document.getElementById("gate"), t=document.getElementById("takeaway");
+  const passed=steps.filter(s=>s.ok).length;
+  if(ff){h.textContent=`Stops at ${ff.id}: ${ff.title.toLowerCase()}`;g.className="gate nogo";g.textContent="NEW USER STUCK";
+    t.innerHTML=`<b>${passed} of ${steps.length} steps passed.</b> ${esc(D.why[view]||"")}`;}
+  else{h.textContent="First agent runs and answers";g.className="gate go";g.textContent="FIRST RUN OK";
+    t.innerHTML=`<b>All ${steps.length} steps passed.</b> ${esc(D.why[view]||"")}`;}
+  document.getElementById("path").innerHTML=pathSvg(steps);
+  document.getElementById("tiles").innerHTML=steps.map(s=>{const fix=s.id.startsWith("F");const c=!s.ok?"t-fail":fix?"t-fix":"t-pass";
+    return `<button type="button" class="tile ${c}" data-s="${esc(s.id)}" aria-expanded="${sel==s.id}" aria-controls="stepDetail"><span class="top"><span class="code">${esc(s.id)} · ${s.seconds} s</span><span class="badge ${s.ok?"go":"no-go"}">${s.ok?"PASS":"FAIL"}</span></span><span class="name">${esc(s.title)}</span><span class="src">${esc(s.source)}</span></button>`;}).join("");
+  document.querySelectorAll("button.tile").forEach(b=>b.addEventListener("click",()=>{sel=sel==b.dataset.s?null:b.dataset.s;render();const x=document.querySelector(`button.tile[data-s="${b.dataset.s}"]`);x&&x.focus();}));
+  const det=document.getElementById("stepDetail");
+  if(sel){const s=steps.find(x=>x.id==sel);det.innerHTML=`<h3>${esc(s.id)} ${esc(s.title)}</h3><p class="hint">Command, then the last lines of its output (exit ${s.exit}). Select the step again to close.</p><pre>$ ${esc(s.command)}\n\n${esc(s.tail.join("\n"))}</pre>`;}
+  else det.innerHTML=`<p class="hint">Select a step to see the exact command and what the terminal printed.</p>`;
+  document.getElementById("runmeta").textContent=`Run ${R.date}, ${R.image}${R.api_key?", with a real Claude key":""}`;
+}
+document.getElementById("findings").innerHTML=D.findings.map(f=>`<div><h3>${esc(f.title)}</h3><p>${esc(f.body)}</p><pre>${esc(f.fix)}</pre></div>`).join("");
+const T=D.triage;
+document.getElementById("triageLead").textContent=T.lead;
+document.getElementById("tstats").innerHTML=[[T.issues,"open issues read"],[T.first_run.length,"flagged as first-hour blockers"],[T.docs_answer.length,"already answered by the docs"],[`$${T.cost_usd.toFixed(2)}`,`total, ${T.mean_seconds} s per issue`]].map(s=>`<div><b>${s[0]}</b>${s[1]}</div>`).join("");
+(function(){const th=T.by_theme, max=Math.max(...th.map(x=>x[1]),1), rowh=26, lw=230, w=720, bw=w-lw-50;
+  let s=`<svg viewBox="0 0 ${w} ${th.length*rowh+4}" role="img" aria-label="Open issues by theme">`;
+  th.forEach((x,i)=>{const y=i*rowh;const len=Math.max(2,bw*x[1]/max);
+    s+=`<text x="${lw-10}" y="${y+17}" text-anchor="end">${esc(x[0])}</text><rect x="${lw}" y="${y+5}" width="${len}" height="16" rx="3" fill="${i==0?"var(--green)":"var(--ink-2)"}"/><text class="n" x="${lw+len+8}" y="${y+17}">${x[1]}</text>`;});
+  document.getElementById("themes").innerHTML=s+"</svg>";})();
+const item=r=>`<li><span class="u"><a href="${esc(r.url)}">${esc(r.repo.split("/")[1])}#${r.number}</a></span><span>${esc(r.title)}</span><span class="d">${esc(r.summary)}</span>${r.draft_reply?`<details><summary>Drafted reply (not posted)</summary><p>${esc(r.draft_reply)}</p></details>`:""}</li>`;
+document.getElementById("firstrun").innerHTML=T.first_run.length?T.first_run.map(item).join(""):"<li><span class='u'>none</span><span>No first-hour blockers this week.</span></li>";
+document.getElementById("docsans").innerHTML=T.docs_answer.length?T.docs_answer.map(r=>item(r).replace("</span><span class=\"d\">",`</span><span class="d"><a href="${esc(r.doc_link)}">${esc(r.doc_link.split("/blob/main/")[1]||r.doc_link)}</a> · `)).join(""):"<li><span class='u'>none</span><span>No issue this week is fully answered by the docs.</span></li>";
+document.querySelector("#doctor tbody").innerHTML=D.doctor.map(c=>`<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join("");
+document.getElementById("datanote").textContent=D.datanote;
+render();
+</script>
+</body>
+</html>
