@@ -25,7 +25,7 @@ A user success kit for open-source tools that run coding agents in parallel, bui
 ## Latest weekly run (2026-12-02)
 
 - **Replay:** 6 of 11 steps pass as documented (it stops at the first `mngr create`, and following the error's advice gives `Unknown agent type 'claude'`). With the kit's three fixes, 13 of 13 pass and the agent answers.
-- **Triage:** all 36 open mngr issues read (Sculptor had none open) with `claude-opus-5-5` for $1.39, 34 replies drafted, 7 flagged as first-hour blockers for a person to confirm. Nothing posted.
+- **Triage:** all 36 open mngr issues read (Sculptor had none open) with `claude-opus-5-5` for about $1.40, 34 replies drafted, 7 flagged as first-hour blockers for a person to confirm. Nothing posted.
 - Raw results are in [`results/`](results/); both workflows commit them and rebuild the demo page after each run.
 
 ## Run it yourself
