@@ -14,7 +14,7 @@
       "command": "curl -LsSf https://astral.sh/uv/install.sh | sh",
       "ok": true,
       "exit": 0,
-      "seconds": 0.6,
+      "seconds": 0.4,
       "tail": [
         "downloading uv 0.13.12 x86_64-unknown-linux-gnu",
         "installing to /home/newuser/.local/bin",
@@ -30,7 +30,7 @@
       "command": "uv tool install imbue-mngr",
       "ok": true,
       "exit": 0,
-      "seconds": 1.0,
+      "seconds": 0.6,
       "tail": [
         " + typeguard==4.6.1",
         " + types-paramiko==5.1.0.20261125",
@@ -53,7 +53,7 @@
       "command": "mngr --version",
       "ok": true,
       "exit": 0,
-      "seconds": 2.5,
+      "seconds": 1.9,
       "tail": [
         "mngr 0.3.1"
       ]
@@ -65,7 +65,7 @@
       "command": "out=$(mngr dependencies 2>&1); printf \"%s\\n\" \"$out\"; ! printf \"%s\" \"$out\" | grep -Eq \"\\[core\\] +missing\"",
       "ok": true,
       "exit": 0,
-      "seconds": 0.9,
+      "seconds": 0.7,
       "tail": [
         "System dependencies (LINUX)",
         "  git       [core]  ok  (source control)",
@@ -85,7 +85,7 @@
       "command": "curl -fsSL https://claude.ai/install.sh | bash && claude --version",
       "ok": true,
       "exit": 0,
-      "seconds": 4.4,
+      "seconds": 3.8,
       "tail": [
         "Setting up Claude Code...",
         "Checking installation\u2026",
@@ -116,7 +116,7 @@
       "command": "sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq xxd >/dev/null && command -v xxd",
       "ok": true,
       "exit": 0,
-      "seconds": 3.3,
+      "seconds": 2.6,
       "tail": [
         "debconf: delaying package configuration, since apt-utils is not installed",
         "/usr/bin/xxd"
@@ -129,7 +129,7 @@
       "command": "uv tool install --force imbue-mngr --with imbue-mngr-claude",
       "ok": true,
       "exit": 0,
-      "seconds": 0.9,
+      "seconds": 0.4,
       "tail": [
         " + typeguard==4.6.1",
         " + types-paramiko==5.1.0.20261125",
@@ -152,9 +152,9 @@
       "command": "mngr config set commands.create.type claude --scope user",
       "ok": true,
       "exit": 0,
-      "seconds": 2.7,
+      "seconds": 2.0,
       "tail": [
-        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/bfaf07fa1273425684bb5b0e68680362/settings.toml)"
+        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/65d9b306afeb4cc8a6207556120e58b9/settings.toml)"
       ]
     },
     {
@@ -164,7 +164,7 @@
       "command": "cd ~/demo && timeout 180 mngr create first --yes --no-connect --pass-env ANTHROPIC_API_KEY --message 'Reply with one word: hello'",
       "ok": true,
       "exit": 0,
-      "seconds": 2.5,
+      "seconds": 1.9,
       "tail": [
         "Creating agent state...",
         "Starting agent first ...",
@@ -179,7 +179,7 @@
       "command": "cd ~/demo && mngr list",
       "ok": true,
       "exit": 0,
-      "seconds": 1.2,
+      "seconds": 0.9,
       "tail": [
         "NAME                     STATE               HOST                PROVIDER           HOST STATE         PROJECT          ",
         "first                    WAITING             localhost           local              RUNNING            demo             "
@@ -192,11 +192,11 @@
       "command": "cd ~/demo && out=$(mngr capture first 2>&1) || { printf \"%s\\n\" \"$out\"; exit 1; }; printf \"%s\\n\" \"$out\" | tail -40; ! printf \"%s\" \"$out\" | grep -q \"command not found\"",
       "ok": true,
       "exit": 0,
-      "seconds": 1.0,
+      "seconds": 0.8,
       "tail": [
         "\u276f Reply with one word: hello",
         "\u25cf Hello",
-        "\u273b Churned for 4s \u00b7 done 6:43 AM",
+        "\u273b Worked for 4s \u00b7 done 6:46 AM",
         "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
         "\u276f\u00a0",
         "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
@@ -210,11 +210,11 @@
       "command": "cd ~/demo && mngr transcript first",
       "ok": true,
       "exit": 0,
-      "seconds": 1.0,
+      "seconds": 0.8,
       "tail": [
-        "[2026-12-02T06:43:01Z] user:",
+        "[2026-12-02T06:46:39Z] user:",
         "Reply with one word: hello",
-        "[2026-12-02T06:43:02Z] agent:",
+        "[2026-12-02T06:46:40Z] agent:",
         "Hello"
       ]
     }
