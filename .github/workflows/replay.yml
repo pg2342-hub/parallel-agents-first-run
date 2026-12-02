@@ -10,6 +10,8 @@ on:
 jobs:
   replay:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Replay both modes
@@ -25,3 +27,10 @@ jobs:
         with:
           name: replay-results
           path: results/replay/
+      - name: Commit results to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git add results/replay
+          git commit -qm "Weekly replay results" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
