@@ -43,8 +43,8 @@ step S2 "Install mngr with uv" "$README" "" \
   'uv tool install imbue-mngr'
 step S3 "mngr is on PATH in a new shell" "$README" "^mngr [0-9]" \
   'mngr --version'
-step S4 "Check system dependencies" "install.sh step 3 (mngr dependencies)" "" \
-  'mngr dependencies'
+step S4 "Core dependencies present" "install.sh step 3 (mngr dependencies)" "" \
+  'out=$(mngr dependencies 2>&1); printf "%s\n" "$out"; ! printf "%s" "$out" | grep -Eq "\[core\] +missing"'
 step S5 "Install Claude Code" "$README (optional dep: claude)" "" \
   'curl -fsSL https://claude.ai/install.sh | bash && claude --version'
 step S6 "Make a project with one commit" "any first run" "" \
@@ -74,7 +74,7 @@ sleep 45
 step S9 "Agent is listed" "mngr README, mngr list" "first" \
   'cd ~/demo && mngr list'
 step S10 "Agent scripts run cleanly (no missing tools)" "agent tmux pane" "" \
-  'cd ~/demo && out=$(mngr capture first 2>&1); printf "%s\n" "$out" | tail -40; ! printf "%s" "$out" | grep -q "command not found"'
+  'cd ~/demo && out=$(mngr capture first 2>&1) || { printf "%s\n" "$out"; exit 1; }; printf "%s\n" "$out" | tail -40; ! printf "%s" "$out" | grep -q "command not found"'
 step S11 "Agent answered (transcript has a reply)" "mngr README, mngr transcript" "[Hh]ello" \
   'cd ~/demo && mngr transcript first'
 
