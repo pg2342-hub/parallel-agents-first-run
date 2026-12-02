@@ -22,6 +22,12 @@ A user success kit for open-source tools that run coding agents in parallel, bui
 2. **`xxd` is used but not checked.** Agent scripts call `xxd` under bash strict mode, so on a machine without it the agent's helper scripts stop at their first log line. Remote hosts get it installed; `mngr dependencies` does not check it locally. A small upstream fix is drafted in [`upstream/`](upstream/).
 3. **Trust prompt with `--no-connect`.** The README example needs `--yes` on a fresh folder, and a failed create leaves a stopped agent behind under that name.
 
+## Latest weekly run (2026-12-02)
+
+- **Replay:** 6 of 11 steps pass as documented (it stops at the first `mngr create`, and following the error's advice gives `Unknown agent type 'claude'`). With the kit's three fixes, 13 of 13 pass and the agent answers.
+- **Triage:** all 36 open mngr issues read (Sculptor had none open) with `claude-opus-5-5` for $1.39, 34 replies drafted, 7 flagged as first-hour blockers for a person to confirm. Nothing posted.
+- Raw results are in [`results/`](results/); both workflows commit them and rebuild the demo page after each run.
+
 ## Run it yourself
 
 ```bash
