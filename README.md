@@ -44,5 +44,5 @@ first-run-triage --repo imbue-ai/mngr --docs ../mngr --repo imbue-ai/sculptor --
 ## Notes
 
 - Sculptor is a desktop app, so the replay covers mngr; the Sculptor parts of the guides come from its docs and the doctor checks its platform and Claude prerequisites.
-- Triage uses `claude-opus-5-5` at low effort with server-side fallbacks; the report shows cost and time per issue.
+- Triage uses `claude-opus-5-5` at low effort through the Message Batches API (half price), with the instructions and docs list cached across issues; `--no-batch` answers one run immediately with server-side fallbacks. The report shows the cost.
 - Not affiliated with Imbue. MIT licensed.

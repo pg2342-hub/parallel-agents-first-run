@@ -157,13 +157,46 @@ draft_reply: 2 to 5 sentences a person could post after checking it. Thank them 
   a date, or a release. Never claim you reproduced it. Plain text, no markdown headings."""
 
 
-def build_prompt(issue: Issue, docs: list[dict]) -> str:
-    doc_lines = "\n".join(f"- {d['title']}: {d['url']}" for d in docs)
-    return (
+def build_prompt(issue: Issue, docs: list[dict] | None = None) -> str:
+    """The per-issue part of the request. The docs list lives in the cached system prompt."""
+    text = (
         f"Repo: {issue.repo}\nIssue #{issue.number}: {issue.title}\nLabels: {', '.join(issue.labels) or 'none'}\n"
-        f"Opened: {issue.created_at}, comments: {issue.comments}\n\nBody:\n{issue.body or '(empty)'}\n\n"
-        f"Docs you may link (copy a URL exactly):\n{doc_lines}"
+        f"Opened: {issue.created_at}, comments: {issue.comments}\n\nBody:\n{issue.body or '(empty)'}"
     )
+    if docs is not None:  # kept for callers that want everything in one message
+        text += f"\n\n{docs_block(docs)}"
+    return text
+
+
+def docs_block(docs: list[dict]) -> str:
+    return "Docs you may link (copy a URL exactly):\n" + "\n".join(f"- {d['title']}: {d['url']}" for d in docs)
+
+
+def system_blocks(docs: list[dict]) -> list[dict]:
+    """Instructions plus the repo's docs list: identical for every issue in a repo, so it is cached."""
+    return [
+        {"type": "text", "text": SYSTEM.format(themes=json.dumps(THEMES), owners=json.dumps(OWNERS))},
+        {"type": "text", "text": docs_block(docs), "cache_control": {"type": "ephemeral"}},
+    ]
+
+
+def request_params(issue: Issue, docs: list[dict]) -> dict:
+    return {
+        "model": MODEL,
+        "max_tokens": 4000,
+        "output_config": {"effort": "low"},  # sorting and short drafts; low effort keeps cost and latency down
+        "system": system_blocks(docs),
+        "messages": [{"role": "user", "content": build_prompt(issue)}],
+    }
+
+
+def usage_cost(usage, model: str, discount: float = 1.0) -> float:
+    """Dollar cost from a usage block: cache writes at 1.25x input, cache reads at 0.1x, batch at 0.5x."""
+    pin, pout = PRICES.get(model, PRICES.get(MODEL, (4.0, 20.0)))
+    cin = getattr(usage, "cache_creation_input_tokens", 0) or 0
+    cread = getattr(usage, "cache_read_input_tokens", 0) or 0
+    dollars = usage.input_tokens * pin + cin * pin * 1.25 + cread * pin * 0.1 + usage.output_tokens * pout
+    return discount * dollars / 1_000_000
 
 
 def parse_json(text: str) -> dict:
@@ -174,26 +207,61 @@ def parse_json(text: str) -> dict:
 
 
 def call_claude(issue: Issue, docs: list[dict]) -> tuple[dict, float, float]:
+    """One issue, answered now (for trying the tool by hand). The weekly run uses run_batch."""
     if anthropic is None:
         raise RuntimeError("pip install 'parallel-agents-first-run[triage]' to run triage")
     client = anthropic.Anthropic()
     t0 = time.time()
     msg = client.beta.messages.create(
-        model=MODEL,
-        max_tokens=4000,
-        output_config={"effort": "low"},  # sorting and short drafts; low effort keeps cost and latency down
+        **request_params(issue, docs),
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",  # a policy decline is retried on a fallback model inside the same call
-        system=SYSTEM.format(themes=json.dumps(THEMES), owners=json.dumps(OWNERS)),
-        messages=[{"role": "user", "content": build_prompt(issue, docs)}],
     )
     seconds = time.time() - t0
     if msg.stop_reason == "refusal":
         raise RuntimeError("model declined this issue")
     text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-    pin, pout = PRICES.get(msg.model, PRICES.get(MODEL, (4.0, 20.0)))
-    cost = (msg.usage.input_tokens * pin + msg.usage.output_tokens * pout) / 1_000_000
-    return parse_json(text), seconds, cost
+    return parse_json(text), seconds, usage_cost(msg.usage, msg.model)
+
+
+def run_batch(jobs: list[tuple[str, Issue, list[dict]]], poll: int = 30, max_wait: int = 6 * 3600) -> dict:
+    """Every issue in one Message Batch: half price, and the shared system prompt is cached.
+
+    Returns {custom_id: (raw_or_error, cost)}. Errors come back as exceptions so one bad issue
+    never stops the week. Batches cannot use server-side fallbacks, so a refusal is held for a person.
+    """
+    if anthropic is None:
+        raise RuntimeError("pip install 'parallel-agents-first-run[triage]' to run triage")
+    client = anthropic.Anthropic()
+    batch = client.messages.batches.create(
+        requests=[{"custom_id": cid, "params": request_params(issue, docs)} for cid, issue, docs in jobs]
+    )
+    print(f"batch {batch.id}: {len(jobs)} issues submitted")
+    waited = 0
+    while batch.processing_status != "ended":
+        if waited >= max_wait:
+            client.messages.batches.cancel(batch.id)
+            raise RuntimeError(f"batch {batch.id} did not finish in {max_wait} s")
+        time.sleep(poll)
+        waited += poll
+        batch = client.messages.batches.retrieve(batch.id)
+    out: dict = {}
+    for res in client.messages.batches.results(batch.id):
+        r = res.result
+        if r.type != "succeeded":
+            out[res.custom_id] = (RuntimeError(f"batch result {r.type}"), 0.0)
+            continue
+        msg = r.message
+        cost = usage_cost(msg.usage, msg.model, discount=0.5)
+        if msg.stop_reason == "refusal":
+            out[res.custom_id] = (RuntimeError("model declined this issue"), cost)
+            continue
+        text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
+        try:
+            out[res.custom_id] = (parse_json(text), cost)
+        except (ValueError, json.JSONDecodeError) as e:
+            out[res.custom_id] = (e, cost)
+    return out
 
 
 # ---------------------------------------------------------------- guardrails
@@ -305,25 +373,39 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--docs", action="append", required=True, help="local checkout for each --repo, same order")
     ap.add_argument("--out", type=Path, default=Path("results/triage"))
     ap.add_argument("--limit", type=int, default=150, help="max issues per repo")
+    ap.add_argument("--no-batch", action="store_true", help="answer each issue now at full price instead of batching")
     args = ap.parse_args(argv)
     if len(args.repo) != len(args.docs):
         ap.error("give one --docs per --repo")
     token = os.environ.get("GITHUB_TOKEN")
     rows: list[Triage] = []
     counts = {}
-    for repo, root in zip(args.repo, args.docs):
+    jobs: list[tuple[str, Issue, list[dict]]] = []
+    for i, (repo, root) in enumerate(zip(args.repo, args.docs)):
         docs = docs_index(repo, Path(root))
         issues = fetch_issues(repo, token, args.limit)
         counts[repo] = len(issues)
-        for issue in issues:
+        jobs += [(f"r{i}-{issue.number}", issue, docs) for issue in issues]
+    t0 = time.time()
+    if args.no_batch:
+        results = {}
+        for cid, issue, docs in jobs:
             try:
-                raw, secs, cost = call_claude(issue, docs)
-            except (*API_ERRORS, ValueError, RuntimeError, OSError) as e:  # one bad reply should not stop the week
-                raw, secs, cost = {"theme": "other", "summary": f"triage failed: {type(e).__name__}"}, 0.0, 0.0
-            row = apply_guardrails(raw, issue, docs)
-            row.seconds, row.cost_usd = round(secs, 1), round(cost, 5)
-            rows.append(row)
-            print(f"{repo}#{issue.number:<5} {row.theme:<28} owner={row.owner:<12} docs={row.docs_answer}")
+                raw, _, cost = call_claude(issue, docs)
+                results[cid] = (raw, cost)
+            except (*API_ERRORS, ValueError, RuntimeError, OSError) as e:
+                results[cid] = (e, 0.0)
+    else:
+        results = run_batch(jobs) if jobs else {}
+    per_issue = (time.time() - t0) / max(len(jobs), 1)
+    for cid, issue, docs in jobs:
+        raw, cost = results.get(cid, (RuntimeError("no result"), 0.0))
+        if isinstance(raw, Exception):  # one bad reply should not stop the week
+            raw = {"theme": "other", "summary": f"triage failed: {type(raw).__name__}"}
+        row = apply_guardrails(raw, issue, docs)
+        row.seconds, row.cost_usd = round(per_issue, 1), round(cost, 5)
+        rows.append(row)
+        print(f"{issue.repo}#{issue.number:<5} {row.theme:<28} owner={row.owner:<12} docs={row.docs_answer}")
     args.out.mkdir(parents=True, exist_ok=True)
     rep = build_report(rows, counts, time.strftime("%Y-%m-%d"))
     (args.out / "report.json").write_text(json.dumps(rep, indent=2))

@@ -9,7 +9,7 @@ on:
   schedule:
     - cron: "0 15 * * 1"
   push:
-    paths: ["firstrun/triage.py", ".github/workflows/triage.yml"]
+    paths: ["firstrun/triage.py"]  # rerun only when the triage code changes
 
 jobs:
   triage:

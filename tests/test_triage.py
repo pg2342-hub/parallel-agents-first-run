@@ -1,3 +1,4 @@
+from firstrun import triage
 from firstrun import triage as t
 
 DOCS = [{"url": "https://github.com/o/r/blob/main/docs/faq.md", "title": "FAQ"}]
@@ -75,3 +76,67 @@ def test_report_counts_and_markdown():
     assert rep["issues"] == 1 and rep["drafts_ready"] == 1 and len(rep["first_run"]) == 1
     md = t.report_markdown(rep)
     assert "Weekly user feedback report" in md and "o/r#7" in md
+
+
+def test_usage_cost_counts_cache_and_batch_discount():
+    from types import SimpleNamespace
+
+    u = SimpleNamespace(
+        input_tokens=1000, output_tokens=100, cache_creation_input_tokens=0, cache_read_input_tokens=4000
+    )
+    full = triage.usage_cost(u, "claude-opus-5-5")
+    assert abs(full - (1000 * 4 + 4000 * 4 * 0.1 + 100 * 20) / 1e6) < 1e-12
+    assert abs(triage.usage_cost(u, "claude-opus-5-5", discount=0.5) - full / 2) < 1e-12
+
+
+def test_request_params_cache_the_shared_docs_list():
+    issue = triage.Issue("o/r", 7, "t", "b", [], "2026-12-01", 0, "https://x")
+    p = triage.request_params(issue, [{"title": "README", "url": "https://github.com/o/r/blob/main/README.md"}])
+    assert p["system"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert "README.md" in p["system"][-1]["text"]
+    assert "README.md" not in p["messages"][0]["content"]
+    assert "fallbacks" not in p  # the Batches API rejects it
+
+
+def test_run_batch_maps_results(monkeypatch):
+    from types import SimpleNamespace as NS
+
+    usage = NS(input_tokens=100, output_tokens=10, cache_creation_input_tokens=0, cache_read_input_tokens=0)
+    ok = NS(type="text", text='{"theme": "other", "summary": "s"}')
+    results = [
+        NS(
+            custom_id="r0-1",
+            result=NS(
+                type="succeeded", message=NS(content=[ok], usage=usage, model="claude-opus-5-5", stop_reason="end_turn")
+            ),
+        ),
+        NS(
+            custom_id="r0-2",
+            result=NS(
+                type="succeeded", message=NS(content=[], usage=usage, model="claude-opus-5-5", stop_reason="refusal")
+            ),
+        ),
+        NS(custom_id="r0-3", result=NS(type="errored")),
+    ]
+
+    class Batches:
+        def create(self, requests):
+            assert len(requests) == 3
+            return NS(id="b1", processing_status="in_progress")
+
+        def retrieve(self, _id):
+            return NS(id="b1", processing_status="ended")
+
+        def results(self, _id):
+            return iter(results)
+
+    class Client:
+        messages = NS(batches=Batches())
+
+    monkeypatch.setattr(triage, "anthropic", NS(Anthropic=lambda: Client()))
+    monkeypatch.setattr(triage.time, "sleep", lambda s: None)
+    issue = triage.Issue("o/r", 1, "t", "b", [], "2026-12-01", 0, "https://x")
+    out = triage.run_batch([(f"r0-{n}", issue, []) for n in (1, 2, 3)])
+    assert out["r0-1"][0] == {"theme": "other", "summary": "s"}
+    assert isinstance(out["r0-2"][0], RuntimeError)
+    assert isinstance(out["r0-3"][0], RuntimeError)
