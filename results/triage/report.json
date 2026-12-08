@@ -1,5 +1,5 @@
 {
-  "run_date": "2026-12-04",
+  "run_date": "2026-12-08",
   "model": "claude-opus-5-5",
   "repos": {
     "imbue-ai/mngr": 36,
@@ -9,22 +9,18 @@
   "by_theme": [
     [
       "performance and reliability",
-      13
-    ],
-    [
-      "remote hosts and providers",
-      7
+      12
     ],
     [
       "feature request",
-      5
+      7
+    ],
+    [
+      "remote hosts and providers",
+      6
     ],
     [
       "install and setup",
-      3
-    ],
-    [
-      "workspaces, git and merging",
       3
     ],
     [
@@ -32,22 +28,26 @@
       2
     ],
     [
-      "agent types and harnesses",
+      "workspaces, git and merging",
       2
     ],
     [
       "other",
-      1
+      2
+    ],
+    [
+      "agent types and harnesses",
+      2
     ]
   ],
   "by_owner": [
     [
       "engineering",
-      33
+      32
     ],
     [
       "product",
-      3
+      4
     ]
   ],
   "first_run": [
@@ -62,11 +62,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "On a fresh Imbue Studio install, the device id is read once at startup from a host_id file that only mngr's local provider creates later, so the first session runs with an empty device id: absent-host tombstoning is skipped with a repeated warning, and local records get an empty hosting_device_id.",
-      "draft_reply": "Thanks for the detailed write-up and for tracing the code path. As I understand it, read_device_id runs once when the backend is built, before any mngr discovery has created MNGR_HOST_DIR/host_id. That leaves WorkspaceRecordStore.device_id empty for the whole first session, which skips tombstoning and writes empty hosting_device_id on locally hosted records. It also ties the device identity to the local provider staying enabled. To help engineering confirm the impact, could you share how many records in that first session ended up with an empty hosting_device_id, and whether they kept the empty value after a restart picked up the id?",
+      "summary": "On a fresh Imbue Studio install the device id is read once at startup from a host_id file that only mngr's local provider creates later, so the first session has an empty device id, logs a repeated warning, skips absent-host tombstoning, and stamps local records with an empty hosting_device_id.",
+      "draft_reply": "Thanks for the detailed write-up and for tracing the mechanism. My understanding is that read_device_id runs once when the backend is constructed, before mngr's local provider has created host_id. That leaves device_id empty for the whole first session, so tombstoning is skipped, the warning repeats on every reconcile pass, and locally hosted records created in that session get hosting_device_id set to an empty string. To help engineering confirm the scope, could you share the Imbue Studio and mngr versions and your OS? It would also help to know whether you saw this only on a from-scratch install or also with the local provider disabled in the minds profile.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.0065
+      "seconds": 1.7,
+      "cost_usd": 0.00648
     },
     {
       "repo": "imbue-ai/mngr",
@@ -79,11 +79,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md",
       "owner": "engineering",
-      "summary": "The landing page backup badge stays on \"Checking backups...\" for up to six minutes because the backups endpoint waits for a 360s verification exec into the workspace before returning the fast restic snapshot listing.",
-      "draft_reply": "Thanks for the detailed write-up and the code pointers. As we understand it, `_handle_workspace_backups` waits for both the restic snapshot listing and the backup-service verification exec before it responds. That means a slow, busy or unreachable workspace keeps the landing badge on \"Checking backups...\" and hides the download link for up to the 360s exec ceiling. The expected badge and download behavior is described in https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md, and we're passing this to engineering along with your suggested split between listing and verification. To help confirm it outside the e2e harness, could you share roughly how long the restic listing and the verification exec each take on an affected workspace, and say whether the workspace was running, starting, or offline at the time?",
+      "summary": "The landing page backup badge waits for both the fast restic snapshot listing and a slow in-container verification exec (up to 360s) before responding, so it can show \"Checking backups...\" and hide the download link for minutes.",
+      "draft_reply": "Thanks for the detailed write-up and the pointers to the exact code paths. As I understand it, the workspace backups endpoint joins the quick restic snapshot listing with the backup-service verification exec, which can take up to 360s, so the landing badge and download link wait on the slower half even when the snapshot already exists. The expected backup behavior is described here: https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md. I'm routing this to engineering along with your suggestion to return the listing first and fill in verification asynchronously. To help them judge the scope, could you share roughly how long the verification exec takes in your sync e2e runs for a healthy, reachable workspace compared with a freshly created one?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00797
+      "seconds": 1.7,
+      "cost_usd": 0.00781
     },
     {
       "repo": "imbue-ai/mngr",
@@ -96,11 +96,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md",
       "owner": "engineering",
-      "summary": "The install script from main calls 'mngr config wizard', but the mngr 0.2.17 release it installs has no wizard subcommand, so every fresh install ends with a 'No such command' error and a misleading warning.",
-      "draft_reply": "Thanks for the detailed report and the root-cause trace. As we understand it, install.sh on main runs 'mngr config wizard' (added in #2213), but the release it installs, 0.2.17, doesn't have that subcommand yet. The install itself completes, but the run ends with an error and a warning that points to a command that also fails. Until this is sorted out, the config subcommands that do exist in your version (list, get, set, edit, path) are described here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md. Could you share the full installer output, or confirm that 'which mngr' points to the uv tool install, so we can rule out an older copy shadowing the new one?",
+      "summary": "A fresh install with install.sh from main ends with \"No such command 'wizard'\" and a warning, because the script calls 'mngr config wizard' but the installed mngr 0.2.17 does not have that subcommand.",
+      "draft_reply": "Thanks for the detailed report and the root-cause trace. As we understand it, install.sh on main calls 'mngr config wizard' (added in #2213), but the release it installs, 0.2.17, only has list, get, set, edit and path under 'mngr config'. So the install itself completes and only the last step prints the error and the warning. Until the script and the release line up, the existing config subcommands are covered here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md. Could you confirm whether 'uv tool list' (or however mngr was installed for you) also shows 0.2.17, so we know which version the installer is resolving?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00801
+      "seconds": 1.7,
+      "cost_usd": 0.00791
     },
     {
       "repo": "imbue-ai/mngr",
@@ -111,13 +111,13 @@
       "kind": "bug",
       "first_run": true,
       "docs_answer": false,
-      "doc_link": "",
+      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/wsl.md",
       "owner": "engineering",
-      "summary": "On tmux 3.0a (Ubuntu 20.04 under WSL2), mngr 0.2.17 fails to start a first-run agent with \"unknown command: display-popup\" because the onboarding popup hook uses a tmux 3.2+ command without a version check.",
-      "draft_reply": "Thanks for the clear writeup and for pointing to the exact line. As I understand it, on tmux 3.0a the onboarding popup hook calls display-popup, which only exists in tmux 3.2 and later, and that error aborts agent startup on the first-run path. I couldn't find anything in the docs that states a minimum tmux version or covers this case, so I'm passing it to engineering to decide between a version guard and a minimum-version requirement. To help them confirm the scope, could you share the output of `tmux -V`, and say whether the same command works when you create a fresh agent without --adopt-session (or on a run where the onboarding text isn't set)?",
+      "summary": "On tmux 3.0a (Ubuntu 20.04 under WSL2), first-run agent creation fails with \"unknown command: display-popup\" because the onboarding popup hook uses a command that only exists in tmux 3.2 and later.",
+      "draft_reply": "Thanks for the detailed report and for tracing it to the onboarding popup hook. As I understand it, on tmux 3.0a (Ubuntu 20.04 under WSL2) the client-attached hook calls display-popup, which only exists in tmux 3.2+, so mngr 0.2.17 aborts agent startup on the first-run path when onboarding text is set. I'm routing this to engineering to decide how to handle older tmux versions; the WSL notes are here for context: https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/wsl.md. To help them check it, could you share the full output of the failing command run with verbose logging, and say whether the agent starts normally when you create it without --adopt-session?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00614
+      "seconds": 1.7,
+      "cost_usd": 0.00672
     },
     {
       "repo": "imbue-ai/mngr",
@@ -130,11 +130,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md",
       "owner": "engineering",
-      "summary": "On macOS with mngr 0.2.17, running mngr destroy on a local-provider agent crashes with a gevent \"child watchers are only available on the default loop\" TypeError, so the agent cannot be destroyed, and --force does not avoid it.",
-      "draft_reply": "Thanks for the detailed report and the root-cause trace. As we read it, mngr destroy dispatches _destroy_single_online_agent to a worker thread, and the is_running() check then spawns a gevent-backed subprocess through pyinfra's local connector off the main thread, which raises the child-watcher TypeError even for a single STOPPED local agent and even with --force. The destroy command reference is here for context: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md. The traceback and warning lines in the issue got cut off, so could you paste the complete traceback and the full output of mngr destroy hello run with verbose logging, plus your installed gevent and pyinfra versions?",
+      "summary": "On mngr 0.2.17 on macOS with the local provider, mngr destroy crashes with a gevent TypeError about child watchers when the work runs on a worker thread, so local agents cannot be destroyed even with --force.",
+      "draft_reply": "Thanks for the detailed report and the root-cause analysis. As I understand it, mngr destroy on a local-provider agent (STOPPED, on 0.2.17, macOS arm64) runs the is_running() check inside a worker thread from the destroy executor, and pyinfra's gevent-backed local subprocess call fails there with 'child watchers are only available on the default loop'. You also found that --force doesn't help because that check still runs first. The destroy command reference is here for context: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md. Parts of the traceback in the issue got cut off, so could you paste the full traceback as text, plus the output of mngr list for that agent and your pyinfra and gevent versions (for example from uv tool list --show-with or pip show inside the tool environment)?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00748
+      "seconds": 1.7,
+      "cost_usd": 0.00776
     },
     {
       "repo": "imbue-ai/mngr",
@@ -147,11 +147,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "mngr create fails with AgentStartError \"can't find window: 0\" when the user's ~/.tmux.conf sets base-index 1, because mngr targets tmux window :0 directly while sourcing the user's tmux config.",
-      "draft_reply": "Thanks for the detailed write-up, including the root-cause trace and the A/B test. As we understand it, mngr's generated tmux config sources your ~/.tmux.conf, so with base-index 1 the agent's first window is :1 while mngr still targets :0, and agent startup fails. We're routing this to engineering along with your proposed override and will keep an eye out for the PR you mentioned. One question that would help: does the failure also happen with only setw -g pane-base-index 1 set (and base-index left at 0)? That would tell us whether pane targeting is affected separately.",
+      "summary": "mngr create fails with AgentStartError \"can't find window: 0\" when the user's ~/.tmux.conf sets base-index 1, because mngr targets tmux window :0 directly after sourcing the user's config.",
+      "draft_reply": "Thanks for the detailed report, the root cause table and A/B test make this easy to follow. As we understand it, mngr's generated tmux config sources your ~/.tmux.conf, so with base-index 1 the agent's first window lands at :1 while mngr's tmux commands still target :0, and agent startup fails. We'll route this and your proposed override (setting base-index 0 and pane-base-index 0 after sourcing ~/.tmux.conf) to engineering for review alongside your PR. In the meantime, could you confirm whether removing only base-index 1 (keeping pane-base-index 1) is enough to get mngr create working, so we know whether both settings need overriding?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00723
+      "seconds": 1.7,
+      "cost_usd": 0.00755
     },
     {
       "repo": "imbue-ai/mngr",
@@ -164,32 +164,15 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md",
       "owner": "engineering",
-      "summary": "A first-time user collected a dozen problems from a fresh install at commit 05fed4d4: mngr --version crashes, several README and --help examples fail (bare mngr, --no-connect, --in docker), create with an existing agent name reports success without recreating it, background creation output lands on the prompt, plus requests for clearer docs and a simpler create --help.",
-      "draft_reply": "Thanks for writing all of this up in one place, it is really useful first-run feedback. As I read it, the hard errors are mngr --version raising RuntimeError on a fresh install, the README and create --help examples that fail (bare mngr shows help, --no-connect is rejected, --in docker says the backend is unknown), and create my-agent --in-place reporting success while reusing an existing agent with that name. The rest are slow --help, background output landing on your prompt, the unexpected default model, and doc questions about --user-command and initial messages. The create command reference is here and may help with the initial-message and model questions while we sort through the rest: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md. Could you share how you installed mngr (uv tool, pip, or from a source checkout, plus OS and Python version), the full traceback from mngr --version, and the output of mngr list right after the duplicate create, so we can split these into separate issues?",
+      "summary": "A first-time user filed a 12-item megathread against commit 05fed4d4: mngr --version crashes after a fresh install, several README and create --help examples fail (bare mngr, --no-connect, --in docker), re-running create with an existing agent name reports success but reuses the old agent, background output lands on the prompt, and the create options are hard to navigate.",
+      "draft_reply": "Thanks for taking the time to write all of this up from a fresh install, it's really useful first-hour feedback. Here's what I understood as the most urgent: mngr --version raises RuntimeError: 'imbue' is not installed, the README examples (bare mngr, --no-connect) and the create --help example using --in docker don't work as written, and running mngr create my-agent --in-place a second time printed 'Starting agent' while actually pointing at the existing mngr-my-agent session. The create reference is the closest doc for the initial-message, --no-connect, and provider questions: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md, though it may not match what you saw at 05fed4d4. To help us dig in, could you share how you installed mngr (uv tool, pip, or from source), your OS and Python version, the full traceback from mngr --version, and the output of mngr list after the duplicate my-agent create? We'd also likely split the UX and docs items (output printing onto your prompt, the model default, --user-command, the long create --help) into separate issues so each can be tracked properly.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.01002
+      "seconds": 1.7,
+      "cost_usd": 0.0105
     }
   ],
   "docs_answer": [],
   "feature_requests": [
-    {
-      "repo": "imbue-ai/mngr",
-      "number": 2599,
-      "title": "Would you accept a provider plugin for CreateOS sandboxes?",
-      "url": "https://github.com/imbue-ai/mngr/issues/2599",
-      "theme": "remote hosts and providers",
-      "kind": "feature",
-      "first_run": false,
-      "docs_answer": false,
-      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md",
-      "owner": "engineering",
-      "summary": "A CreateOS developer is asking, before writing any code, whether maintainers would accept a third-party CreateOS (Firecracker microVM) provider plugin modeled on mngr_modal, whether the provider interface is stable, and which parts of the host lifecycle contract new providers tend to get wrong.",
-      "draft_reply": "Thanks for checking in before building anything. Your plan is a libs/mngr_createos plugin that mirrors mngr_modal and uses @.createos addresses, and you want to know whether we'd accept it, how stable the provider interface is, and which lifecycle pitfalls to design around. The plugin API doc is the best current reference for the provider surface: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md. I can't speak to acceptance or interface stability myself, so I'm passing your two numbered questions to the maintainers who own the provider layer. While that happens, it would help to know whether the plugin is meant to live in this repo or ship from your own package, and whether the self-hosted CreateOS control plane is something a maintainer could run locally to test against.",
-      "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00772
-    },
     {
       "repo": "imbue-ai/mngr",
       "number": 2445,
@@ -201,13 +184,13 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The remote_service_connector creates separate SuperTokens users when the same email signs up with email/password and with an OAuth provider, which splits user_id-keyed resources like R2 buckets, tunnels, leases, and client session state, so the issue proposes refusing cross-method account creation at the connector.",
+      "summary": "The connector's SuperTokens setup creates separate user_ids when the same email signs up with email/password and with an OAuth provider, which splits buckets, tunnels, leases and client state, so the issue proposes refusing cross-method account creation at remote_service_connector.",
       "draft_reply": "",
       "guardrail_notes": [
         "security issue, draft held for engineering"
       ],
-      "seconds": 3.4,
-      "cost_usd": 0.00812
+      "seconds": 1.7,
+      "cost_usd": 0.008
     },
     {
       "repo": "imbue-ai/mngr",
@@ -218,13 +201,13 @@
       "kind": "feature",
       "first_run": false,
       "docs_answer": false,
-      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/plugin.md",
+      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md",
       "owner": "product",
-      "summary": "The user proposes mngr_fragments, a user-owned library of markdown pattern files that attaches read-only to agents at startup, takes agent proposals into a separate directory for the user to review, and includes audit tooling for spotting stale fragments.",
-      "draft_reply": "Thanks for the detailed RFC. As I understand it, you want a portable, read-only library of markdown fragments indexed by a flat MANIFEST.md. It would attach to one agent or a whole fleet across local, Docker, Modal and SSH hosts, agents would write suggestions only to a per-agent proposals directory, and a git-based audit command would flag fragments whose related files have changed. One open question is whether this needs to be a core command or could start as a plugin, so the plugin docs may be useful for comparison: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/plugin.md. Could you share a concrete example from your own runs, such as a real fragment file and the workflow where an agent would have reused it, so the team can judge the proposal against real usage?",
+      "summary": "The user proposes a new mngr_fragments primitive: user-owned markdown libraries of proven patterns that attach read-only to agents or fleets at startup, with agents writing proposals to a separate directory and audit commands that flag stale fragments.",
+      "draft_reply": "Thanks for writing up such a detailed RFC. As we understand it, you want a user-owned, read-only fragment library that attaches to an agent or a whole fleet at startup, plus a proposals directory agents can write to and audit or verify commands that surface stale fragments for review. Some of this may be possible as a plugin today, so the plugin API doc is worth a look: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md. To help the product discussion, could you share a concrete example of two or three fragments and the workflow where they saved you time, and say whether fleet-level attach or the audit step matters most to you?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00771
+      "seconds": 1.7,
+      "cost_usd": 0.00717
     },
     {
       "repo": "imbue-ai/mngr",
@@ -237,11 +220,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md",
       "owner": "product",
-      "summary": "The user proposes an opt-in mngr_pulse plugin that reads existing activity-file mtimes and per-agent git commit velocity to show stall signals for RUNNING agents in kanpan and as new mngr observe events.",
-      "draft_reply": "Thanks for the detailed RFC. As we understand it, you want an opt-in plugin that turns the activity timestamps and per-branch git activity mngr already has into a last-heartbeat, output-velocity and stall-score signal, shown in kanpan and emitted as observe events, with no autonomous action. Some of this overlaps with how mngr already tracks agent activity, described here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md, so it would help to know where that falls short for your case. The second event type and part of the constraints table look cut off; could you fill those in and say roughly how many agents you run at once, so the product team can weigh the proposal?",
+      "summary": "The user proposes an opt-in mngr_pulse plugin that reads existing activity file mtimes and per-branch git activity to compute a stall score, surface it in kanpan, and emit stall events through mngr observe while agents are RUNNING.",
+      "draft_reply": "Thanks for the detailed RFC. As I understand it, you want an opt-in, read-only plugin that turns the existing activity timestamps and per-branch git activity into a heartbeat, output velocity and stall score, shows them in kanpan, and emits observe events so operators can catch stuck agents before a timeout. The idle detection doc covers how mngr already uses activity signals today, and it would help to know where that falls short for you: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md. Could you also confirm the name of the second event type, since the body cuts off after STALL_DETECTED, and say how you would weight the two signals in stall_score for agents that work for long periods without committing?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00729
+      "seconds": 1.7,
+      "cost_usd": 0.00746
     },
     {
       "repo": "imbue-ai/mngr",
@@ -254,28 +237,28 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "This is an internal follow-up task. Once the forever-claude-template release that drops the has(labels.workspace) filter is pinned via FALLBACK_BRANCH, remove the transitional --label workspace=<host_name> write from minds' agent_creator._build_mngr_create_command.",
-      "draft_reply": "Thanks for writing up the ordering constraint so clearly. As I understand it, minds still writes --label workspace=<host_name> on the system-services agent only because the pinned forever-claude-template still filters in-container mngr list on has(labels.workspace), and the shim can come out once FALLBACK_BRANCH in templates.py advances to a template release without that filter. Could you add a link to the forever-claude-template PR or release that removes the filter, so whoever picks this up can confirm it has shipped before deleting the label write and re-running test_snapshot_resume.py?",
+      "summary": "This is an internal follow-up task. Once the forever-claude-template release that drops the has(labels.workspace) filter has shipped and FALLBACK_BRANCH has advanced to it, the transitional --label workspace=<host_name> write should be removed from minds' agent_creator.",
+      "draft_reply": "Thanks for writing up this follow-up from #2343. As I understand it, minds still writes --label workspace=<host_name> on the primary system-services agent only because the pinned forever-claude-template still filters in-container mngr list on has(labels.workspace). Removing that write is blocked until the template change ships and FALLBACK_BRANCH in templates.py points at a release that includes it. Could you link the forever-claude-template PR or release that removes the filter, so we can track when this is unblocked?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00619
+      "seconds": 1.7,
+      "cost_usd": 0.00592
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 2342,
       "title": "Apply pending workspace renames to offline/unreachable providers",
       "url": "https://github.com/imbue-ai/mngr/issues/2342",
-      "theme": "workspaces, git and merging",
+      "theme": "feature request",
       "kind": "feature",
       "first_run": false,
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/rename.md",
       "owner": "engineering",
-      "summary": "A maintainer follow-up proposes queuing workspace renames that fail because the provider's name store is offline or unreachable, so a reconciler can apply them once the host returns.",
-      "draft_reply": "Thanks for writing up this follow-up so clearly. As I understand it, v1 rejects a rename when the provider's name store can't be written at that moment, and the proposal is a minds-side pending-rename record that an idempotent reconciler replays on next discovery, with slug collisions surfaced rather than dropped. The current resumable-rename behavior this builds on is described in the mngr rename docs: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/rename.md. One open question for the design: if a user renames again while a pending record already exists, should the newest rename replace the earlier one, or should that be rejected?",
+      "summary": "Internal follow-up proposing a minds-side pending-rename record and reconciler so that workspace renames attempted while a provider's name store is unreachable are applied automatically when the host comes back online, instead of being rejected.",
+      "draft_reply": "Thanks for writing up this follow-up from the workspace-names refactor. As I understand it, v1 rejects a rename when the provider's name store (for example a stopped docker daemon or unreachable lima volume) can't be written at rename time, and the proposal is a pending-rename record plus an idempotent reconciler that replays it on next discovery, with ssh staying out of scope. The current rename behavior, including re-running rename to complete an interrupted one, is described here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/rename.md. To help whoever picks this up, could you say how the user should see a queued rename in the meantime (for example a pending state in the workspace list), and whether a second rename while one is pending should replace the first or be rejected?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00686
+      "seconds": 1.7,
+      "cost_usd": 0.00738
     },
     {
       "repo": "imbue-ai/mngr",
@@ -288,30 +271,30 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The reporter suggests lockfile-style drift detection for the repo's .claude/skills directory, pointing to their own tool skil-lock as prior art, so that pull requests which change the shell, network, or file-access surface of skills get flagged.",
+      "summary": "The reporter suggests skil-lock, a lockfile-style tool that flags changes in what .claude/skills can do (shell commands, URLs, file paths), as prior art for this repo's CI or for agents mngr provisions.",
       "draft_reply": "",
       "guardrail_notes": [
         "security issue, draft held for engineering"
       ],
-      "seconds": 3.4,
-      "cost_usd": 0.00607
+      "seconds": 1.7,
+      "cost_usd": 0.00605
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 1866,
       "title": "Release-marked tests outside libs/mngr/.../e2e/ are not run automatically",
       "url": "https://github.com/imbue-ai/mngr/issues/1866",
-      "theme": "performance and reliability",
+      "theme": "other",
       "kind": "feature",
       "first_run": false,
       "docs_answer": false,
-      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/tmr.md",
+      "doc_link": "",
       "owner": "engineering",
-      "summary": "Release-marked tests outside libs/mngr/imbue/mngr/e2e/ (22 files across providers, apps, and CLI) only run on manual TMR dispatch, because the scheduled TMR run covers just the e2e path and the old release-branch CI jobs never fired.",
-      "draft_reply": "Thanks for writing this up so clearly. As I understand it, the daily scheduled TMR run only covers the 16 release-marked files under libs/mngr/imbue/mngr/e2e/, so the other 22 release-marked files run only on manual dispatch or locally, and you want a decision between broadening the scheduled path, adding a v* tag-triggered release gate, or documenting manual-only coverage as intentional. The TMR command docs are here for reference: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/tmr.md. To help weigh option 1, do you have a rough estimate of how much extra Modal agent time and run length the broader libs/ apps/ path would add per day?",
+      "summary": "The daily scheduled TMR run only covers the 16 release-marked tests under libs/mngr/imbue/mngr/e2e/, so 22 other release-marked test files (docker provider, other providers, apps, some CLI tests) never run automatically.",
+      "draft_reply": "Thanks for writing this up so clearly while cleaning up the dead release-branch jobs in #1861. As I understand it, the scheduled TMR run defaults to test_paths libs/mngr/imbue/mngr/e2e/ with -m release, which leaves 22 release-marked files covered only by manual dispatch or a local pytest -m release. You've laid out three options: broaden the scheduled path, gate on v* tag pushes, or document manual-only coverage as intentional. To help the team weigh option 1, do you have a rough idea of how much extra Modal agent time a run over libs/ and apps/ would take, or an acceptable daily run-length target?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00759
+      "seconds": 1.7,
+      "cost_usd": 0.00672
     },
     {
       "repo": "imbue-ai/mngr",
@@ -324,11 +307,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md",
       "owner": "engineering",
-      "summary": "The SSH transport assumes key-based authentication, so provider plugins for Daytona (token as SSH username) or Proxmox VE (password auth) cannot work without changes to core mngr code.",
-      "draft_reply": "Thanks for the detailed write-up and the proof-of-concept branch, which makes the scope much easier to see. As we understand it, the SSH transport assumes key-based auth throughout, so a provider plugin that needs token-as-username (Daytona) or password auth (Proxmox VE) can't plug in its own method without core changes. The current plugin surface is described in https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md, and as far as we can tell it doesn't cover SSH auth today. To help engineering scope this, could you list which auth methods a plugin would need to supply (token username, password, agent forwarding, keyboard-interactive, anything else) and say whether those credentials are static or fetched per connection?",
+      "summary": "The SSH transport assumes key-based authentication everywhere, so provider plugins like Daytona (token as SSH username) or Proxmox VE (password auth) cannot connect without changes to mngr core.",
+      "draft_reply": "Thanks for writing this up and for sharing the proof-of-concept branch. As we understand it, the SSH transport currently assumes key-based auth throughout, so a third-party provider plugin that needs token-as-username (Daytona) or password auth (Proxmox VE) cannot work without patching core code. The current plugin surface is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md, and it does not appear to expose a hook for choosing the SSH auth method today. To help the team scope this, could you list the specific places in your branch where the key-based assumption had to change, and say whether the auth details would come from the provider at host-creation time or need to be re-fetched on each connection (for example, short-lived tokens)?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00639
+      "seconds": 1.7,
+      "cost_usd": 0.00644
     },
     {
       "repo": "imbue-ai/mngr",
@@ -341,11 +324,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/agent_types.md",
       "owner": "engineering",
-      "summary": "A contributor is proposing a GitHub Copilot CLI agent type and has opened a PR, modeled on the pi integration, that covers auto-install in sandboxes, Keychain token injection via GITHUB_TOKEN, and --allow-all-tools on by default.",
-      "draft_reply": "Thanks for the kind words and for putting together a working PR. As I understand it, you're proposing a Copilot CLI agent type modeled on the pi integration: it installs the CLI in Docker/Modal sandboxes, reads the token from the macOS Keychain and passes it to remote agents as GITHUB_TOKEN, and launches with --allow-all-tools unless allow_all_tools = false is set. The agent types doc (https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/agent_types.md) describes how existing types are structured, and I've asked the maintainers to review the approach, especially the credential injection and the tool-approval default. Could you link the PR number here and say which platforms you tested on, including how authentication works when the Keychain isn't available, such as on Linux?",
+      "summary": "A contributor proposes adding a GitHub Copilot CLI agent type and has opened a demonstration PR. The PR covers sandbox auto-install, macOS Keychain token injection via GITHUB_TOKEN, and --allow-all-tools on by default.",
+      "draft_reply": "Thanks for putting together a working PR for this, and for modeling it on the pi integration. As I understand it, the proposal adds a Copilot CLI agent type that installs the binary in Docker/Modal sandboxes, injects the locally stored `copilot login` token into remote agents as GITHUB_TOKEN, and launches with --allow-all-tools unless allow_all_tools = false is set. The agent types doc (https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/agent_types.md) describes how agent types plug in, and the maintainers will review the PR against it. Two parts will likely get a closer look: forwarding the Keychain token to remote hosts, and defaulting to allow-all-tools. Could you link the PR here, say which providers you tested it on (local, Docker, Modal), and note how credentials are handled on Linux or when there is no Keychain entry?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00683
+      "seconds": 1.7,
+      "cost_usd": 0.00713
     },
     {
       "repo": "imbue-ai/mngr",
@@ -358,11 +341,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "This is an internal design task: mngr needs an error class hierarchy that keeps a single project base while splitting BaseException from Exception without parallel names like HostBaseError and HostError, and the chosen convention needs to be documented.",
-      "draft_reply": "Thanks for writing this up so clearly. As I read it, the open question is how to keep one common base for every project error when some errors (for example, cancellation and shutdown) must derive from BaseException and the rest from Exception, without ending up with parallel names like HostBaseError and HostError. None of the current docs describe the error hierarchy, so I have not linked one here. Could you list the specific error classes that currently need BaseException semantics, so whoever picks up the design can see the concrete cases it has to handle?",
+      "summary": "An internal design task to settle how mngr's error classes should be structured when most errors inherit from Exception but some need BaseException, and then document the chosen hierarchy and naming conventions.",
+      "draft_reply": "Thanks for writing this up. As I understand it, this is an internal design task with two parts: decide how project errors can share one common base when some must inherit from BaseException (for cancellation and shutdown) and most from Exception, and avoid parallel names like HostBaseError and HostError. The second part is documenting whatever is chosen, in the style guide, the base class docstrings, or a dedicated reference page. None of the current docs cover the error hierarchy, so I'm not linking one here. It would help to list which errors, or kinds of errors, need to be BaseException subclasses today, so the design can be checked against real cases.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00521
+      "seconds": 1.7,
+      "cost_usd": 0.00542
     },
     {
       "repo": "imbue-ai/mngr",
@@ -375,11 +358,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md",
       "owner": "engineering",
-      "summary": "GC currently runs only when invoked explicitly or after destroy, so orphaned hosts and stale snapshots can pile up, and the proposal is to trigger a locked, interval-gated GC at the end of any mngr command.",
-      "draft_reply": "Thanks for writing this up so clearly. As I understand it, GC only runs on an explicit mngr gc or after mngr destroy, so crashed or orphaned remote resources can build up for users who never do either. Your proposal is a timestamp file, a configurable minimum interval defaulting to one week, a blocking GC at command exit once that interval has passed, and a lock so concurrent commands skip rather than double-run. The current manual behavior is described here for reference: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md. One open question for whoever picks this up is whether a blocking GC at exit should be skippable per command, for example for scripted or latency-sensitive calls, or only through the global setting.",
+      "summary": "Orphaned hosts, stale snapshots and other remote resources can pile up because GC only runs on an explicit `mngr gc` or after `mngr destroy`, so the issue proposes running GC automatically at the end of any command once a configurable interval has passed.",
+      "draft_reply": "Thanks for the detailed write-up. As I understand it, GC currently only runs when you call `mngr gc` or after `mngr destroy`, so crashed or orphaned remote resources can build up. You're proposing a timestamp file, a configurable interval (default one week), a blocking GC at the end of any command once that interval has passed, and a lock so concurrent commands skip GC instead of colliding. Until something like this exists, running GC by hand as described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md is the way to clear those resources. One open design question for whoever picks this up: is a blocking GC at command exit acceptable when the command is short-lived or scripted, or should there be an opt-out flag or env var to keep scripted runs predictable?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00673
+      "seconds": 1.7,
+      "cost_usd": 0.00703
     },
     {
       "repo": "imbue-ai/mngr",
@@ -392,11 +375,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md",
       "owner": "engineering",
-      "summary": "Internal design issue: GC does not reliably tell hosts that are still being created apart from hosts whose creation failed, so failed or agentless host records either get cleaned up too early or are left behind as orphans.",
-      "draft_reply": "Thanks for writing this up so clearly. As we understand it, GC can't currently tell a host that is still being created apart from one whose creation failed partway through, so agentless host records either get removed too early or never get cleaned up. This needs design decisions on a FAILED host state, creation timeouts, whether GC should destroy failed hosts automatically or wait for the user, and what to do when the destroy itself fails. The current GC behavior is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md for reference. If you still have the broken host record mentioned in the backlog notes, could you share its provider, its state as shown by mngr list, and roughly how long it has existed, so the design can be checked against a real case?",
+      "summary": "Internal design issue: mngr gc does not reliably clean up hosts left behind by failed or partial creation, or stale host records with no sandbox and no agents, because it cannot tell \"still being created\" apart from \"failed\".",
+      "draft_reply": "Thanks for writing this up so clearly. As I understand it, gc can't currently tell a host that is still being created from one whose creation failed. That leads to either premature cleanup or permanent orphans, and agentless hosts are also left around after snapshot and shutdown. The current gc behavior is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md, and the FAILED-state and timeout decisions here would likely need to be reflected there. Could you list which providers you've seen leave orphaned host records, and roughly how long creation normally takes on each? That would help ground the timeout choice.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00695
+      "seconds": 1.7,
+      "cost_usd": 0.00667
     },
     {
       "repo": "imbue-ai/mngr",
@@ -409,28 +392,28 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/event.md",
       "owner": "product",
-      "summary": "Event sources have open-ended, plugin-contributed schemas with no way to discover their fields, which makes CEL filters for mngr events hard to write, so the issue proposes a co-located schema.json convention and a --schema display mode.",
-      "draft_reply": "Thanks for writing this up in such detail. As I understand it, each event source writes its own shape to events.jsonl, so users have to read raw output to guess which fields they can use in CEL filters, and you're proposing a schema.json next to each events.jsonl plus a --schema mode to display it. The current event command reference is at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/event.md for anyone following along, though it doesn't solve the discoverability gap you describe. To help scope this, could you list which event sources you've found hardest to filter on, and say whether you'd expect --schema to show plugin-contributed sources that haven't emitted any events yet?",
+      "summary": "Event sources each have their own undocumented schema, so users can't tell which fields they can use in CEL filters for mngr events, and the issue proposes a schema.json convention plus a --schema display mode.",
+      "draft_reply": "Thanks for writing this up so clearly. As I understand it, event sources are open-ended and contributed by plugins, so there is currently no way to find out which fields a source emits except by reading raw JSONL, and that makes CEL filters hard to write. The proposal has three parts: a co-located schema.json generated from each writer's Pydantic model, an audit of the existing writers, and a --schema mode on the events command. The current event command docs are here for reference: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/event.md. To help scope it, could you list which event sources you found hardest to filter, along with an example CEL expression you were trying to write?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00673
+      "seconds": 1.7,
+      "cost_usd": 0.00659
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 1092,
       "title": "Add automatic teardown when a ConcurrencyGroup thread crashes with an unhandled exception",
       "url": "https://github.com/imbue-ai/mngr/issues/1092",
-      "theme": "performance and reliability",
+      "theme": "feature request",
       "kind": "feature",
       "first_run": false,
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/concurrency_group/README.md",
       "owner": "engineering",
-      "summary": "When a ConcurrencyGroup thread crashes with an unhandled exception, the program can keep running in a degraded state, so the issue asks for a safety net: hard-exit with the original stack trace if the group is still alive after a configurable timeout.",
-      "draft_reply": "Thanks for writing this up so clearly. As I understand it, the calling code is still responsible for noticing a crashed thread and tearing down cleanly, and this would add a backstop: if a thread dies from an unhandled exception and the ConcurrencyGroup is still alive after a configurable timeout (around 30 seconds by default), the process exits hard and prints the original error with its full stack trace. The current ConcurrencyGroup behavior is described here: https://github.com/imbue-ai/mngr/blob/main/libs/concurrency_group/README.md. It would help to know whether you have a concrete case where an error got buried, such as which component it was and how the crash eventually surfaced, and whether a hard exit is acceptable in every context that uses ConcurrencyGroup or whether some callers would need to opt out.",
+      "summary": "A thread in a ConcurrencyGroup can crash with an unhandled exception while the rest of the program keeps running, so the error gets buried; the request is a safety net that hard-exits after a configurable timeout and prints the original stack trace.",
+      "draft_reply": "Thanks for writing this up. As we understand it, the calling code should still detect thread crashes and tear down cleanly, and this proposal adds a fallback: if a managed thread dies with an unhandled exception and the ConcurrencyGroup is still alive after a configurable timeout (around 30 seconds by default), the process hard-exits and prints the original error with its full stack trace. The current ConcurrencyGroup behavior is described here for reference: https://github.com/imbue-ai/mngr/blob/main/libs/concurrency_group/README.md. To help scope this, could you share a concrete case where a crash went unnoticed, and say whether the timeout should be set per group or globally (for example through an environment variable)?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00676
+      "seconds": 1.7,
+      "cost_usd": 0.0064
     },
     {
       "repo": "imbue-ai/mngr",
@@ -443,17 +426,17 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The issue proposes a sibling events_schema.jsonl file that records code version, git hash, timestamp and writer for each events.jsonl writer, plus style guide rules for backwards-compatible event schema changes.",
-      "draft_reply": "Thanks for writing this up so clearly. As I understand it, you want every events.jsonl writer to append one provenance line per session to a sibling events_schema.jsonl, plus style guide rules that keep event schema changes backwards-compatible through Pydantic before-validators. None of the current docs cover this convention, so it is a design decision for the maintainers. To help scope it, could you list which event writers you know of today, and say whether the version field should be the package version, the git hash, or both when running from an installed wheel with no git checkout?",
+      "summary": "The issue proposes that every events.jsonl writer also append a version and git-hash record to a sibling events_schema.jsonl file, plus style guide rules for backwards-compatible event schema changes.",
+      "draft_reply": "Thanks for writing this up so clearly. As I understand it, the proposal is that each events.jsonl writer appends one provenance line (code version, git hash, timestamp, source name) to a sibling events_schema.jsonl once per session, and the style guide gets rules for keeping event schema changes backwards-compatible. None of the current docs cover event file provenance or schema evolution, so this would be new ground. One question to help scope it: should the record be written once per process even when several sessions append to the same events.jsonl, and should a version that hasn't changed since the last line be skipped or recorded again?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.0056
+      "seconds": 1.7,
+      "cost_usd": 0.00575
     }
   ],
   "guardrail_hits": 2,
   "drafts_ready": 34,
-  "cost_usd": 0.2743,
-  "mean_seconds": 3.4,
+  "cost_usd": 0.275,
+  "mean_seconds": 1.7,
   "rows": [
     {
       "repo": "imbue-ai/mngr",
@@ -466,11 +449,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/forward.md",
       "owner": "engineering",
-      "summary": "When two reverse tunnels share one SSH connection in mngr_forward, connections on both forwarded ports reach the last tunnel's target, because paramiko keeps only one forwarded-channel handler per transport and each per-tunnel handler ignores the dialled port.",
-      "draft_reply": "Thanks for the detailed write-up and the root-cause trace through paramiko's single _tcp_handler. As I understand it, every reverse tunnel on a caller's shared connection registers its own fixed-port handler, the newest one replaces the rest, and setup_reverse_tunnel's early return on existing tunnels means re-requesting never repairs it, so both 49129 and 27206 ended up at 23670. The forward command docs are here for context, though they don't cover this case: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/forward.md. I'm passing this to engineering along with your repro steps and the note about the existing tests. One thing would help them confirm the scope: is the same paramiko version in both the 8a2d05e checkout and the Imbue Studio 0.10.7 build where you saw this, and which version is it?",
+      "summary": "When two reverse tunnels share one SSH connection in mngr_forward, paramiko keeps only the last registered forwarded-channel handler, so connections on either tunnel's port are relayed to the most recently created tunnel's local target.",
+      "draft_reply": "Thanks for the detailed write-up and the code pointers. As I read it, paramiko keeps one forwarded-channel handler per transport and request_port_forward replaces it, while each _ForwardedTunnelHandler ignores the dialled port and relays to its own fixed local_port, so the newest tunnel answers for every port on the shared connection. Retrying doesn't help because setup_reverse_tunnel returns early for existing tunnels and never re-registers the handler. The forward command docs are here for context: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/forward.md. To round this out for engineering, could you share the debug log lines from both setup_reverse_tunnel calls, including which transport they ran on and the order of the request_port_forward calls?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.02462
+      "seconds": 1.7,
+      "cost_usd": 0.02427
     },
     {
       "repo": "imbue-ai/mngr",
@@ -478,16 +461,16 @@
       "title": "Would you accept a provider plugin for CreateOS sandboxes?",
       "url": "https://github.com/imbue-ai/mngr/issues/2599",
       "theme": "remote hosts and providers",
-      "kind": "feature",
+      "kind": "question",
       "first_run": false,
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md",
-      "owner": "engineering",
-      "summary": "A CreateOS developer is asking, before writing any code, whether maintainers would accept a third-party CreateOS (Firecracker microVM) provider plugin modeled on mngr_modal, whether the provider interface is stable, and which parts of the host lifecycle contract new providers tend to get wrong.",
-      "draft_reply": "Thanks for checking in before building anything. Your plan is a libs/mngr_createos plugin that mirrors mngr_modal and uses @.createos addresses, and you want to know whether we'd accept it, how stable the provider interface is, and which lifecycle pitfalls to design around. The plugin API doc is the best current reference for the provider surface: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md. I can't speak to acceptance or interface stability myself, so I'm passing your two numbered questions to the maintainers who own the provider layer. While that happens, it would help to know whether the plugin is meant to live in this repo or ship from your own package, and whether the self-hosted CreateOS control plane is something a maintainer could run locally to test against.",
+      "owner": "product",
+      "summary": "A CreateOS developer is asking, before writing any code, whether the project would accept a third-party Firecracker microVM provider plugin modeled on mngr_modal, how stable the provider interface is, and which host lifecycle details new providers tend to get wrong.",
+      "draft_reply": "Thanks for checking in before building, and for laying out how CreateOS maps onto the existing provider surface. As I understand it, you want to know whether a libs/mngr_createos plugin mirroring mngr_modal would be accepted, how stable the provider interface is right now, and where new providers usually trip on idle detection, snapshots and network policy. The plugin interface is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md, but the questions about acceptance and interface stability need an answer from the maintainers, so I'm passing this to them rather than guessing. To help that conversation, could you say whether you'd want the plugin in this repo or published separately as imbue-mngr-createos, and which CreateOS control plane version and auth model a user would need to run it?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00772
+      "seconds": 1.7,
+      "cost_usd": 0.00756
     },
     {
       "repo": "imbue-ai/mngr",
@@ -500,11 +483,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "On a fresh Imbue Studio install, the device id is read once at startup from a host_id file that only mngr's local provider creates later, so the first session runs with an empty device id: absent-host tombstoning is skipped with a repeated warning, and local records get an empty hosting_device_id.",
-      "draft_reply": "Thanks for the detailed write-up and for tracing the code path. As I understand it, read_device_id runs once when the backend is built, before any mngr discovery has created MNGR_HOST_DIR/host_id. That leaves WorkspaceRecordStore.device_id empty for the whole first session, which skips tombstoning and writes empty hosting_device_id on locally hosted records. It also ties the device identity to the local provider staying enabled. To help engineering confirm the impact, could you share how many records in that first session ended up with an empty hosting_device_id, and whether they kept the empty value after a restart picked up the id?",
+      "summary": "On a fresh Imbue Studio install the device id is read once at startup from a host_id file that only mngr's local provider creates later, so the first session has an empty device id, logs a repeated warning, skips absent-host tombstoning, and stamps local records with an empty hosting_device_id.",
+      "draft_reply": "Thanks for the detailed write-up and for tracing the mechanism. My understanding is that read_device_id runs once when the backend is constructed, before mngr's local provider has created host_id. That leaves device_id empty for the whole first session, so tombstoning is skipped, the warning repeats on every reconcile pass, and locally hosted records created in that session get hosting_device_id set to an empty string. To help engineering confirm the scope, could you share the Imbue Studio and mngr versions and your OS? It would also help to know whether you saw this only on a from-scratch install or also with the local provider disabled in the minds profile.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.0065
+      "seconds": 1.7,
+      "cost_usd": 0.00648
     },
     {
       "repo": "imbue-ai/mngr",
@@ -517,11 +500,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md",
       "owner": "engineering",
-      "summary": "The per-workspace backups route runs restic against R2 from the laptop with a 12s cap per call, and at startup the snapshot listing and lock probe often exceed it, so the backups panel shows no snapshots and the logs fill with SIGTERM warnings.",
-      "draft_reply": "Thanks for the detailed write-up, including the root-cause breakdown and the exit 130 explanation. As I understand it, the backups route pays the full restic repo-open cost twice per workspace (once for list_snapshots and once for the is_backing_up lock probe), each under its own 12s cap. On cold caches or a busy startup network that overruns, and the route falls back to an empty snapshot list. The current backup and restore behavior is described at https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md, and any move to serving last-known state with a timestamp would need to fit that. To help size this, could you share roughly how many snapshots the affected repos hold and whether the timeouts happen only on the first route hit after launch or also on later requests once the restic cache is warm?",
+      "summary": "The per-workspace backups route runs restic against R2 from the laptop with a 12s cap per call, and at startup the snapshot listing and the lock probe often run past that cap, so the backups panel shows no snapshots and the log fills with timeout warnings.",
+      "draft_reply": "Thanks for the detailed write-up. As I understand it, GET /api/v1/workspaces/<id>/backups opens the restic repo on R2 twice per workspace, once for list_snapshots and once for the is_backing_up lock probe. Each call gets its own 12s budget, and with cold caches, R2 latency, and busy startup traffic either call can be killed with exit 130, so the panel falls back to an empty list. The expected backup behavior is described at https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md, and the direction you mention (serving last-known state with a timestamp plus a manual refresh) is something engineering will need to weigh. To help size this, could you share how many snapshots the affected repos hold and how long a cold `restic snapshots` against one of them takes from your machine outside the app?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00766
+      "seconds": 1.7,
+      "cost_usd": 0.00779
     },
     {
       "repo": "imbue-ai/mngr",
@@ -534,11 +517,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/message.md",
       "owner": "engineering",
-      "summary": "When a message is sent to a Claude agent whose tmux server is gone, the marker-variant submission command keeps polling until the full deadline (about 92s in production) before exiting 1, while the signal-only variant fails immediately.",
-      "draft_reply": "Thanks for writing this up while verifying #2416. As I understand it, `_build_signal_or_marker_command` (the Claude path) keeps polling the acceptance marker for the full deadline, about 92s in production, when no tmux server exists, while `_build_signal_only_command` exits right away, so the result is correct but the error arrives late. The user-facing path for this is mngr message, documented here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/message.md. To help whoever picks this up, could you share the exact command or test you used to hit the 92s wait and how you removed the tmux server (killed it, host restart, or something else)?",
+      "summary": "When an agent's tmux server is gone, sending a message to a Claude agent via the marker-variant submission path polls for the full deadline (about 92s) before failing, while the signal-only path fails immediately.",
+      "draft_reply": "Thanks for the detailed write-up from the #2416 verification. As I understand it, _build_signal_or_marker_command keeps polling the acceptance marker until the deadline (about 92s in production) when no tmux server exists, while _build_signal_only_command exits right away, so the result is correct but the error arrives much later than it needs to. For context on the user-facing side, the message command is documented here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/message.md. Since you've already proposed two approaches (an up-front server probe or short-circuiting on the hook waiter's failure), I'm routing this to engineering. Could you share the exact command and agent setup you used to trigger the no-server case, so whoever picks it up can confirm the timing on their side?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00603
+      "seconds": 1.7,
+      "cost_usd": 0.00633
     },
     {
       "repo": "imbue-ai/mngr",
@@ -551,11 +534,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The snapshot-resume test that checks every minds workspace container is stopped fails whenever offload reuses a sandbox where an earlier test already started the containers, so it only passes while max_parallel is at least the number of tests in the module.",
-      "draft_reply": "Thanks for the detailed write-up and for recording the max_parallel constraint in the config comment. As I understand it, test_workspace_docker_container_is_present_and_stopped assumes a fresh sandbox, but the running_workspace fixture in the other tests runs docker start on the baked containers, so any reused sandbox shows them as running. This is test-infrastructure work, so I'm routing it to engineering to choose between your three suggested directions. One thing would help whoever picks it up: does offload currently have any way for a test to request a fresh sandbox, or would the third option need new support in offload itself?",
+      "summary": "The snapshot-resume test that checks every minds workspace container is stopped fails when offload reuses a sandbox where an earlier test already started the containers, so it only passes while max_parallel stays at or above the number of tests in that module.",
+      "draft_reply": "Thanks for writing this up with the failure output, the cause, and the mitigation that's already merged. As I understand it, test_workspace_docker_container_is_present_and_stopped assumes a fresh sandbox, but the running_workspace fixture in the same module runs docker start on the baked containers. Once the suite has more batches than max_parallel, offload reuses sandboxes and this test sees running containers. Raising max_parallel to 16 hides the problem for now but leaves a hidden link between that config number and the test count. Engineering will need to pick one of your options (assert the stopped state another way, move the check into scripts/snapshot_minds_e2e_state.py, or add a fresh-sandbox requirement in offload); do you have a preference, or know whether offload already supports a per-test fresh-sandbox flag?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00673
+      "seconds": 1.7,
+      "cost_usd": 0.00744
     },
     {
       "repo": "imbue-ai/mngr",
@@ -568,11 +551,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md",
       "owner": "engineering",
-      "summary": "The landing page backup badge stays on \"Checking backups...\" for up to six minutes because the backups endpoint waits for a 360s verification exec into the workspace before returning the fast restic snapshot listing.",
-      "draft_reply": "Thanks for the detailed write-up and the code pointers. As we understand it, `_handle_workspace_backups` waits for both the restic snapshot listing and the backup-service verification exec before it responds. That means a slow, busy or unreachable workspace keeps the landing badge on \"Checking backups...\" and hides the download link for up to the 360s exec ceiling. The expected badge and download behavior is described in https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md, and we're passing this to engineering along with your suggested split between listing and verification. To help confirm it outside the e2e harness, could you share roughly how long the restic listing and the verification exec each take on an affected workspace, and say whether the workspace was running, starting, or offline at the time?",
+      "summary": "The landing page backup badge waits for both the fast restic snapshot listing and a slow in-container verification exec (up to 360s) before responding, so it can show \"Checking backups...\" and hide the download link for minutes.",
+      "draft_reply": "Thanks for the detailed write-up and the pointers to the exact code paths. As I understand it, the workspace backups endpoint joins the quick restic snapshot listing with the backup-service verification exec, which can take up to 360s, so the landing badge and download link wait on the slower half even when the snapshot already exists. The expected backup behavior is described here: https://github.com/imbue-ai/mngr/blob/main/apps/minds/behaviors/backup-restore/README.md. I'm routing this to engineering along with your suggestion to return the listing first and fill in verification asynchronously. To help them judge the scope, could you share roughly how long the verification exec takes in your sync e2e runs for a healthy, reachable workspace compared with a freshly created one?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00797
+      "seconds": 1.7,
+      "cost_usd": 0.00781
     },
     {
       "repo": "imbue-ai/mngr",
@@ -585,13 +568,13 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The remote_service_connector creates separate SuperTokens users when the same email signs up with email/password and with an OAuth provider, which splits user_id-keyed resources like R2 buckets, tunnels, leases, and client session state, so the issue proposes refusing cross-method account creation at the connector.",
+      "summary": "The connector's SuperTokens setup creates separate user_ids when the same email signs up with email/password and with an OAuth provider, which splits buckets, tunnels, leases and client state, so the issue proposes refusing cross-method account creation at remote_service_connector.",
       "draft_reply": "",
       "guardrail_notes": [
         "security issue, draft held for engineering"
       ],
-      "seconds": 3.4,
-      "cost_usd": 0.00812
+      "seconds": 1.7,
+      "cost_usd": 0.008
     },
     {
       "repo": "imbue-ai/mngr",
@@ -604,11 +587,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md",
       "owner": "engineering",
-      "summary": "The install script from main calls 'mngr config wizard', but the mngr 0.2.17 release it installs has no wizard subcommand, so every fresh install ends with a 'No such command' error and a misleading warning.",
-      "draft_reply": "Thanks for the detailed report and the root-cause trace. As we understand it, install.sh on main runs 'mngr config wizard' (added in #2213), but the release it installs, 0.2.17, doesn't have that subcommand yet. The install itself completes, but the run ends with an error and a warning that points to a command that also fails. Until this is sorted out, the config subcommands that do exist in your version (list, get, set, edit, path) are described here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md. Could you share the full installer output, or confirm that 'which mngr' points to the uv tool install, so we can rule out an older copy shadowing the new one?",
+      "summary": "A fresh install with install.sh from main ends with \"No such command 'wizard'\" and a warning, because the script calls 'mngr config wizard' but the installed mngr 0.2.17 does not have that subcommand.",
+      "draft_reply": "Thanks for the detailed report and the root-cause trace. As we understand it, install.sh on main calls 'mngr config wizard' (added in #2213), but the release it installs, 0.2.17, only has list, get, set, edit and path under 'mngr config'. So the install itself completes and only the last step prints the error and the warning. Until the script and the release line up, the existing config subcommands are covered here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md. Could you confirm whether 'uv tool list' (or however mngr was installed for you) also shows 0.2.17, so we know which version the installer is resolving?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00801
+      "seconds": 1.7,
+      "cost_usd": 0.00791
     },
     {
       "repo": "imbue-ai/mngr",
@@ -619,13 +602,13 @@
       "kind": "feature",
       "first_run": false,
       "docs_answer": false,
-      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/plugin.md",
+      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md",
       "owner": "product",
-      "summary": "The user proposes mngr_fragments, a user-owned library of markdown pattern files that attaches read-only to agents at startup, takes agent proposals into a separate directory for the user to review, and includes audit tooling for spotting stale fragments.",
-      "draft_reply": "Thanks for the detailed RFC. As I understand it, you want a portable, read-only library of markdown fragments indexed by a flat MANIFEST.md. It would attach to one agent or a whole fleet across local, Docker, Modal and SSH hosts, agents would write suggestions only to a per-agent proposals directory, and a git-based audit command would flag fragments whose related files have changed. One open question is whether this needs to be a core command or could start as a plugin, so the plugin docs may be useful for comparison: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/plugin.md. Could you share a concrete example from your own runs, such as a real fragment file and the workflow where an agent would have reused it, so the team can judge the proposal against real usage?",
+      "summary": "The user proposes a new mngr_fragments primitive: user-owned markdown libraries of proven patterns that attach read-only to agents or fleets at startup, with agents writing proposals to a separate directory and audit commands that flag stale fragments.",
+      "draft_reply": "Thanks for writing up such a detailed RFC. As we understand it, you want a user-owned, read-only fragment library that attaches to an agent or a whole fleet at startup, plus a proposals directory agents can write to and audit or verify commands that surface stale fragments for review. Some of this may be possible as a plugin today, so the plugin API doc is worth a look: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md. To help the product discussion, could you share a concrete example of two or three fragments and the workflow where they saved you time, and say whether fleet-level attach or the audit step matters most to you?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00771
+      "seconds": 1.7,
+      "cost_usd": 0.00717
     },
     {
       "repo": "imbue-ai/mngr",
@@ -638,11 +621,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md",
       "owner": "product",
-      "summary": "The user proposes an opt-in mngr_pulse plugin that reads existing activity-file mtimes and per-agent git commit velocity to show stall signals for RUNNING agents in kanpan and as new mngr observe events.",
-      "draft_reply": "Thanks for the detailed RFC. As we understand it, you want an opt-in plugin that turns the activity timestamps and per-branch git activity mngr already has into a last-heartbeat, output-velocity and stall-score signal, shown in kanpan and emitted as observe events, with no autonomous action. Some of this overlaps with how mngr already tracks agent activity, described here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md, so it would help to know where that falls short for your case. The second event type and part of the constraints table look cut off; could you fill those in and say roughly how many agents you run at once, so the product team can weigh the proposal?",
+      "summary": "The user proposes an opt-in mngr_pulse plugin that reads existing activity file mtimes and per-branch git activity to compute a stall score, surface it in kanpan, and emit stall events through mngr observe while agents are RUNNING.",
+      "draft_reply": "Thanks for the detailed RFC. As I understand it, you want an opt-in, read-only plugin that turns the existing activity timestamps and per-branch git activity into a heartbeat, output velocity and stall score, shows them in kanpan, and emits observe events so operators can catch stuck agents before a timeout. The idle detection doc covers how mngr already uses activity signals today, and it would help to know where that falls short for you: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md. Could you also confirm the name of the second event type, since the body cuts off after STALL_DETECTED, and say how you would weight the two signals in stall_score for agents that work for long periods without committing?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00729
+      "seconds": 1.7,
+      "cost_usd": 0.00746
     },
     {
       "repo": "imbue-ai/mngr",
@@ -655,28 +638,28 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "This is an internal follow-up task. Once the forever-claude-template release that drops the has(labels.workspace) filter is pinned via FALLBACK_BRANCH, remove the transitional --label workspace=<host_name> write from minds' agent_creator._build_mngr_create_command.",
-      "draft_reply": "Thanks for writing up the ordering constraint so clearly. As I understand it, minds still writes --label workspace=<host_name> on the system-services agent only because the pinned forever-claude-template still filters in-container mngr list on has(labels.workspace), and the shim can come out once FALLBACK_BRANCH in templates.py advances to a template release without that filter. Could you add a link to the forever-claude-template PR or release that removes the filter, so whoever picks this up can confirm it has shipped before deleting the label write and re-running test_snapshot_resume.py?",
+      "summary": "This is an internal follow-up task. Once the forever-claude-template release that drops the has(labels.workspace) filter has shipped and FALLBACK_BRANCH has advanced to it, the transitional --label workspace=<host_name> write should be removed from minds' agent_creator.",
+      "draft_reply": "Thanks for writing up this follow-up from #2343. As I understand it, minds still writes --label workspace=<host_name> on the primary system-services agent only because the pinned forever-claude-template still filters in-container mngr list on has(labels.workspace). Removing that write is blocked until the template change ships and FALLBACK_BRANCH in templates.py points at a release that includes it. Could you link the forever-claude-template PR or release that removes the filter, so we can track when this is unblocked?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00619
+      "seconds": 1.7,
+      "cost_usd": 0.00592
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 2342,
       "title": "Apply pending workspace renames to offline/unreachable providers",
       "url": "https://github.com/imbue-ai/mngr/issues/2342",
-      "theme": "workspaces, git and merging",
+      "theme": "feature request",
       "kind": "feature",
       "first_run": false,
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/rename.md",
       "owner": "engineering",
-      "summary": "A maintainer follow-up proposes queuing workspace renames that fail because the provider's name store is offline or unreachable, so a reconciler can apply them once the host returns.",
-      "draft_reply": "Thanks for writing up this follow-up so clearly. As I understand it, v1 rejects a rename when the provider's name store can't be written at that moment, and the proposal is a minds-side pending-rename record that an idempotent reconciler replays on next discovery, with slug collisions surfaced rather than dropped. The current resumable-rename behavior this builds on is described in the mngr rename docs: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/rename.md. One open question for the design: if a user renames again while a pending record already exists, should the newest rename replace the earlier one, or should that be rejected?",
+      "summary": "Internal follow-up proposing a minds-side pending-rename record and reconciler so that workspace renames attempted while a provider's name store is unreachable are applied automatically when the host comes back online, instead of being rejected.",
+      "draft_reply": "Thanks for writing up this follow-up from the workspace-names refactor. As I understand it, v1 rejects a rename when the provider's name store (for example a stopped docker daemon or unreachable lima volume) can't be written at rename time, and the proposal is a pending-rename record plus an idempotent reconciler that replays it on next discovery, with ssh staying out of scope. The current rename behavior, including re-running rename to complete an interrupted one, is described here: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/rename.md. To help whoever picks this up, could you say how the user should see a queued rename in the meantime (for example a pending state in the workspace list), and whether a second rename while one is pending should replace the first or be rejected?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00686
+      "seconds": 1.7,
+      "cost_usd": 0.00738
     },
     {
       "repo": "imbue-ai/mngr",
@@ -689,11 +672,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/share-panel-connector-calls.md",
       "owner": "engineering",
-      "summary": "The minds sharing readiness endpoint keeps returning ready:false even though the share URL is live behind Cloudflare Access and a direct curl gets the expected 302 to cloudflareaccess.com.",
-      "draft_reply": "Thanks for the detailed write-up and for ruling out the matcher and the http_client wiring. As we understand it, sharing itself works end-to-end, but GET .../sharing/<service>/readiness keeps reporting ready:false while curl of the same URL gets a 302 to *.cloudflareaccess.com, and the leading suspect is a probe GET failure or timeout that gets silently turned into False. The share panel notes at https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/share-panel-connector-calls.md cover the surrounding flow but not this probe behavior, so we're routing it to engineering. To help reproduce, could you share the exception or status the in-process probe GET actually gets (with the logging you proposed), along with any HTTP(S)_PROXY or NO_PROXY variables set in the environment that runs minds?",
+      "summary": "The minds sharing readiness endpoint keeps returning ready:false for about 60 seconds, even though a curl of the share URL already gets the Cloudflare Access 302 that the probe should accept, most likely because the in-process probe's failure is silently swallowed.",
+      "draft_reply": "Thanks for the detailed write-up and for ruling out the matcher and the http_client wiring. As we understand it, curl gets a 302 to cloudflareaccess.com from the share URL, but the readiness endpoint keeps returning ready:false. Your leading theory is that the in-app httpx GET times out or errors and the failure is swallowed. The share panel notes at https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/share-panel-connector-calls.md cover the surrounding flow, but they don't explain this behavior. To narrow it down, could you share what the probe's GET actually raises or returns when you add the instrumentation you suggested, including the exception type and elapsed time, along with any HTTP(S)_PROXY or related env vars set in the minds run process?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00919
+      "seconds": 1.7,
+      "cost_usd": 0.00916
     },
     {
       "repo": "imbue-ai/mngr",
@@ -704,13 +687,13 @@
       "kind": "bug",
       "first_run": true,
       "docs_answer": false,
-      "doc_link": "",
+      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/wsl.md",
       "owner": "engineering",
-      "summary": "On tmux 3.0a (Ubuntu 20.04 under WSL2), mngr 0.2.17 fails to start a first-run agent with \"unknown command: display-popup\" because the onboarding popup hook uses a tmux 3.2+ command without a version check.",
-      "draft_reply": "Thanks for the clear writeup and for pointing to the exact line. As I understand it, on tmux 3.0a the onboarding popup hook calls display-popup, which only exists in tmux 3.2 and later, and that error aborts agent startup on the first-run path. I couldn't find anything in the docs that states a minimum tmux version or covers this case, so I'm passing it to engineering to decide between a version guard and a minimum-version requirement. To help them confirm the scope, could you share the output of `tmux -V`, and say whether the same command works when you create a fresh agent without --adopt-session (or on a run where the onboarding text isn't set)?",
+      "summary": "On tmux 3.0a (Ubuntu 20.04 under WSL2), first-run agent creation fails with \"unknown command: display-popup\" because the onboarding popup hook uses a command that only exists in tmux 3.2 and later.",
+      "draft_reply": "Thanks for the detailed report and for tracing it to the onboarding popup hook. As I understand it, on tmux 3.0a (Ubuntu 20.04 under WSL2) the client-attached hook calls display-popup, which only exists in tmux 3.2+, so mngr 0.2.17 aborts agent startup on the first-run path when onboarding text is set. I'm routing this to engineering to decide how to handle older tmux versions; the WSL notes are here for context: https://github.com/imbue-ai/mngr/blob/main/apps/minds/docs/wsl.md. To help them check it, could you share the full output of the failing command run with verbose logging, and say whether the agent starts normally when you create it without --adopt-session?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00614
+      "seconds": 1.7,
+      "cost_usd": 0.00672
     },
     {
       "repo": "imbue-ai/mngr",
@@ -723,11 +706,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md",
       "owner": "engineering",
-      "summary": "On macOS with mngr 0.2.17, running mngr destroy on a local-provider agent crashes with a gevent \"child watchers are only available on the default loop\" TypeError, so the agent cannot be destroyed, and --force does not avoid it.",
-      "draft_reply": "Thanks for the detailed report and the root-cause trace. As we read it, mngr destroy dispatches _destroy_single_online_agent to a worker thread, and the is_running() check then spawns a gevent-backed subprocess through pyinfra's local connector off the main thread, which raises the child-watcher TypeError even for a single STOPPED local agent and even with --force. The destroy command reference is here for context: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md. The traceback and warning lines in the issue got cut off, so could you paste the complete traceback and the full output of mngr destroy hello run with verbose logging, plus your installed gevent and pyinfra versions?",
+      "summary": "On mngr 0.2.17 on macOS with the local provider, mngr destroy crashes with a gevent TypeError about child watchers when the work runs on a worker thread, so local agents cannot be destroyed even with --force.",
+      "draft_reply": "Thanks for the detailed report and the root-cause analysis. As I understand it, mngr destroy on a local-provider agent (STOPPED, on 0.2.17, macOS arm64) runs the is_running() check inside a worker thread from the destroy executor, and pyinfra's gevent-backed local subprocess call fails there with 'child watchers are only available on the default loop'. You also found that --force doesn't help because that check still runs first. The destroy command reference is here for context: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md. Parts of the traceback in the issue got cut off, so could you paste the full traceback as text, plus the output of mngr list for that agent and your pyinfra and gevent versions (for example from uv tool list --show-with or pip show inside the tool environment)?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00748
+      "seconds": 1.7,
+      "cost_usd": 0.00776
     },
     {
       "repo": "imbue-ai/mngr",
@@ -740,11 +723,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The CI test-offload job slowed from about 7.5 to about 10 minutes starting around Jun 16. The reporter attributes this to per-sandbox uv sync overhead from new GCP and Azure cloud-SDK dependencies rather than to slower or added tests.",
-      "draft_reply": "Thanks for the detailed investigation and the before/after numbers. As I understand it, the slowest shard's test time stayed flat at about 2 minutes. That points the roughly 2.5-minute wall-clock increase at per-sandbox setup. Your likely cause is uv sync --all-packages pulling in the new grpcio, google-cloud-* and azure-mgmt-* dependencies that landed in the Jun 16 merge wave. To confirm the mechanism, could you or someone with access time the uv sync phase in a single offload sandbox on b80615f76 versus bc96c352a? Those numbers would tell us whether caching the environment in the base image or splitting the cloud providers into extras is the better lever.",
+      "summary": "The CI test-offload job slowed from about 7.5 to about 10 minutes starting around Jun 16, and the reporter traces it to heavier per-sandbox uv sync setup after the GCP and Azure cloud-SDK dependencies were added.",
+      "draft_reply": "Thanks for the thorough investigation and the junit diff. As we understand it, the time each shard spends running tests stayed flat, so the extra ~2.5 minutes is likely coming from per-sandbox setup now that uv.lock pulls in the new GCP and Azure SDKs (grpcio, google-cloud-*, azure-mgmt-*) on all of the roughly 50 shards. None of the published docs cover the offload sandbox setup, so this goes to engineering, along with your two suggestions (prebuilding the environment into the base image, or splitting the providers into extras). To confirm the cause, could you or someone with offload access time the uv sync phase in a single sandbox on b80615f76 and on bc96c352a, and include the resulting timestamps here?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00845
+      "seconds": 1.7,
+      "cost_usd": 0.00856
     },
     {
       "repo": "imbue-ai/mngr",
@@ -757,13 +740,13 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The reporter suggests lockfile-style drift detection for the repo's .claude/skills directory, pointing to their own tool skil-lock as prior art, so that pull requests which change the shell, network, or file-access surface of skills get flagged.",
+      "summary": "The reporter suggests skil-lock, a lockfile-style tool that flags changes in what .claude/skills can do (shell commands, URLs, file paths), as prior art for this repo's CI or for agents mngr provisions.",
       "draft_reply": "",
       "guardrail_notes": [
         "security issue, draft held for engineering"
       ],
-      "seconds": 3.4,
-      "cost_usd": 0.00607
+      "seconds": 1.7,
+      "cost_usd": 0.00605
     },
     {
       "repo": "imbue-ai/mngr",
@@ -776,28 +759,28 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/docker.md",
       "owner": "engineering",
-      "summary": "When the docker provider creates a container but fails to start it, mngr does not roll back, which leaves a created-state container and its multi-GB build image orphaned after every failed create.",
-      "draft_reply": "Thanks for the detailed root-cause writeup. As I read it, a docker run that creates the container but fails at start exits non-zero, and result.check() raises before the container id is captured. The create_host failure handlers then do no label-based rollback, and they may not even catch the ProcessError, so both the container and the mngr-build-host image are left behind. The docker provider docs are at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/docker.md, but they don't cover cleanup after a failed create, so I'm routing this to engineering. Could you share your mngr version and the full traceback from the failed mngr create? It would also help to know whether a failed host record shows up afterwards in mngr list, since that would confirm whether _save_failed_host_record runs on this path.",
+      "summary": "When the docker provider's docker run creates a container but fails to start it, mngr does not roll back, leaving an orphaned created-state container and its multi-GB build image behind.",
+      "draft_reply": "Thanks for the detailed write-up and root-cause analysis. As we understand it, a start-time failure such as the gVisor runsc working-directory error leaves the container in created state, and the create-failure path in create_host never removes it or the mngr-build-host image. It may also not save a failed host record, because the ProcessError raised by result.check() can fall outside the current except clauses. For reference, the docker provider commands are documented at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/docker.md. To help engineering confirm, could you share the exact mngr create command and docker provider config you used, plus your mngr version and Docker version?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.0085
+      "seconds": 1.7,
+      "cost_usd": 0.00808
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 1866,
       "title": "Release-marked tests outside libs/mngr/.../e2e/ are not run automatically",
       "url": "https://github.com/imbue-ai/mngr/issues/1866",
-      "theme": "performance and reliability",
+      "theme": "other",
       "kind": "feature",
       "first_run": false,
       "docs_answer": false,
-      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/tmr.md",
+      "doc_link": "",
       "owner": "engineering",
-      "summary": "Release-marked tests outside libs/mngr/imbue/mngr/e2e/ (22 files across providers, apps, and CLI) only run on manual TMR dispatch, because the scheduled TMR run covers just the e2e path and the old release-branch CI jobs never fired.",
-      "draft_reply": "Thanks for writing this up so clearly. As I understand it, the daily scheduled TMR run only covers the 16 release-marked files under libs/mngr/imbue/mngr/e2e/, so the other 22 release-marked files run only on manual dispatch or locally, and you want a decision between broadening the scheduled path, adding a v* tag-triggered release gate, or documenting manual-only coverage as intentional. The TMR command docs are here for reference: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/tmr.md. To help weigh option 1, do you have a rough estimate of how much extra Modal agent time and run length the broader libs/ apps/ path would add per day?",
+      "summary": "The daily scheduled TMR run only covers the 16 release-marked tests under libs/mngr/imbue/mngr/e2e/, so 22 other release-marked test files (docker provider, other providers, apps, some CLI tests) never run automatically.",
+      "draft_reply": "Thanks for writing this up so clearly while cleaning up the dead release-branch jobs in #1861. As I understand it, the scheduled TMR run defaults to test_paths libs/mngr/imbue/mngr/e2e/ with -m release, which leaves 22 release-marked files covered only by manual dispatch or a local pytest -m release. You've laid out three options: broaden the scheduled path, gate on v* tag pushes, or document manual-only coverage as intentional. To help the team weigh option 1, do you have a rough idea of how much extra Modal agent time a run over libs/ and apps/ would take, or an acceptable daily run-length target?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00759
+      "seconds": 1.7,
+      "cost_usd": 0.00672
     },
     {
       "repo": "imbue-ai/mngr",
@@ -810,28 +793,28 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md",
       "owner": "engineering",
-      "summary": "`mngr config get providers.lima` shows only the base ProviderInstanceConfig fields and reports \"Key not found\" for Lima-specific fields like is_host_data_volume_exposed, even though load_config() reads those fields correctly.",
-      "draft_reply": "Thanks for writing this up and for checking it against load_config() in Python. As I understand it, the provider config loads into a LimaProviderConfig with the subclass fields set, but `mngr config get` shows only the base ProviderInstanceConfig fields and returns \"Key not found\" for paths like providers.lima.is_host_data_volume_exposed. The command is documented at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md, but that page doesn't cover how provider-specific fields are displayed. To help whoever picks this up, could you share the mngr version or commit you ran and say which config scope (user, project, or local) the lima provider block was set in?",
+      "summary": "`mngr config get providers.lima` only displays base ProviderInstanceConfig fields and reports \"Key not found\" for Lima-specific fields like is_host_data_volume_exposed, even though load_config() reads them correctly.",
+      "draft_reply": "Thanks for writing this up so clearly, and for confirming through load_config() that the values really are loaded. As I understand it, the problem is only in how `mngr config get` displays provider entries. It shows the base ProviderInstanceConfig fields and doesn't show subclass fields like is_host_data_volume_exposed or host_data_disk_size on LimaProviderConfig. The config command is documented at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/config.md, but it doesn't cover this case. Could you share the exact config file snippet and scope (user, project, or local) where you set the Lima fields, and the mngr version or commit you were on, so engineering can trace the display path?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00691
+      "seconds": 1.7,
+      "cost_usd": 0.00694
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 1544,
       "title": "service_dispatcher SSE proxy drops backend response headers",
       "url": "https://github.com/imbue-ai/mngr/issues/1544",
-      "theme": "performance and reliability",
+      "theme": "workspaces, git and merging",
       "kind": "bug",
       "first_run": false,
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The workspace server's SSE streaming proxy path in service_dispatcher.py sends only fixed headers and drops backend response headers such as Set-Cookie, which the non-streaming proxy path forwards and rescopes to the service prefix.",
-      "draft_reply": "Thanks for the detailed write-up and the specific source anchors. As I understand it, _forward_http_request_streaming builds its StreamingResponse with only Cache-Control, Connection and X-Accel-Buffering, so backend headers like Set-Cookie never reach the client on SSE endpoints. The non-streaming path forwards those headers and rewrites cookies through rewrite_cookie_path, so /service/<name>/... behaves differently depending on the endpoint type. I'm routing this to engineering along with your suggested test extension. Have you seen this break a real proxied service, for example a session cookie that never got set, or is it from reading the code only?",
+      "summary": "In the workspace server's service_dispatcher, the SSE/streaming proxy path for /service/<name>/... drops backend response headers. This includes Set-Cookie with path rewriting, which the non-streaming proxy path preserves.",
+      "draft_reply": "Thanks for the detailed write-up and the source anchors. As I understand it, _forward_http_request_streaming builds its StreamingResponse with only fixed headers. That means backend headers such as Set-Cookie are dropped on SSE endpoints, while _build_proxy_response forwards them and rewrites them with rewrite_cookie_path. I'm passing this to engineering along with your suggested test extension to test_forwarded_sse_is_streamed. Have you seen this affect a real service behind /service/<name>/, for example a session cookie that fails to rotate during a stream, or was it found only through static analysis?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00686
+      "seconds": 1.7,
+      "cost_usd": 0.00675
     },
     {
       "repo": "imbue-ai/mngr",
@@ -844,11 +827,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "With a single idle Docker agent, the ssh-relay threads in minds forward sit at roughly 70-100% CPU; the reporter traces this to a select busy-loop in _relay_step, because paramiko channels share one transport file descriptor.",
-      "draft_reply": "Thanks for the detailed write-up and py-spy stack. As I understand it, select in _relay_step wakes up whenever any channel on the shared paramiko transport has data. When the readable data belongs to a different channel, recv_ready() is False for this relay, so the loop falls through and spins even with no traffic. Your proposed fix of two blocking unidirectional pumps per relay is clear, and I'm passing this to engineering to evaluate along with the shutdown and test considerations you raised. One thing that would help: does the CPU usage scale roughly with the number of ssh-relay threads? For example, what do you see with only the 8000 relay versus all three active?",
+      "summary": "The minds forward process keeps one or more ssh-relay threads at roughly 80% CPU while idle, which the reporter traces to select() in _relay_step waking on the shared paramiko transport fd even when this relay's channel has no data.",
+      "draft_reply": "Thanks for the detailed write-up, including the py-spy stack and the pointer to _relay_step in ssh_tunnel.py. As I understand it, with a single idle Docker agent, minds forward sits at 70-100% CPU. Your explanation is that Channel.fileno() returns the shared transport's fd, so select keeps firing on traffic meant for sibling channels while recv_ready() stays False for this one. I'm routing this to engineering along with your suggested two-pump approach. Could you also share which paramiko version the lockfile resolved to on your machine, and whether the spin still happens with only one relay thread running (for example, no reverse tunnel)?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00783
+      "seconds": 1.7,
+      "cost_usd": 0.00782
     },
     {
       "repo": "imbue-ai/mngr",
@@ -861,11 +844,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md",
       "owner": "engineering",
-      "summary": "The SSH transport assumes key-based authentication, so provider plugins for Daytona (token as SSH username) or Proxmox VE (password auth) cannot work without changes to core mngr code.",
-      "draft_reply": "Thanks for the detailed write-up and the proof-of-concept branch, which makes the scope much easier to see. As we understand it, the SSH transport assumes key-based auth throughout, so a provider plugin that needs token-as-username (Daytona) or password auth (Proxmox VE) can't plug in its own method without core changes. The current plugin surface is described in https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md, and as far as we can tell it doesn't cover SSH auth today. To help engineering scope this, could you list which auth methods a plugin would need to supply (token username, password, agent forwarding, keyboard-interactive, anything else) and say whether those credentials are static or fetched per connection?",
+      "summary": "The SSH transport assumes key-based authentication everywhere, so provider plugins like Daytona (token as SSH username) or Proxmox VE (password auth) cannot connect without changes to mngr core.",
+      "draft_reply": "Thanks for writing this up and for sharing the proof-of-concept branch. As we understand it, the SSH transport currently assumes key-based auth throughout, so a third-party provider plugin that needs token-as-username (Daytona) or password auth (Proxmox VE) cannot work without patching core code. The current plugin surface is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/api.md, and it does not appear to expose a hook for choosing the SSH auth method today. To help the team scope this, could you list the specific places in your branch where the key-based assumption had to change, and say whether the auth details would come from the provider at host-creation time or need to be re-fetched on each connection (for example, short-lived tokens)?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00639
+      "seconds": 1.7,
+      "cost_usd": 0.00644
     },
     {
       "repo": "imbue-ai/mngr",
@@ -878,11 +861,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/agent_types.md",
       "owner": "engineering",
-      "summary": "A contributor is proposing a GitHub Copilot CLI agent type and has opened a PR, modeled on the pi integration, that covers auto-install in sandboxes, Keychain token injection via GITHUB_TOKEN, and --allow-all-tools on by default.",
-      "draft_reply": "Thanks for the kind words and for putting together a working PR. As I understand it, you're proposing a Copilot CLI agent type modeled on the pi integration: it installs the CLI in Docker/Modal sandboxes, reads the token from the macOS Keychain and passes it to remote agents as GITHUB_TOKEN, and launches with --allow-all-tools unless allow_all_tools = false is set. The agent types doc (https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/agent_types.md) describes how existing types are structured, and I've asked the maintainers to review the approach, especially the credential injection and the tool-approval default. Could you link the PR number here and say which platforms you tested on, including how authentication works when the Keychain isn't available, such as on Linux?",
+      "summary": "A contributor proposes adding a GitHub Copilot CLI agent type and has opened a demonstration PR. The PR covers sandbox auto-install, macOS Keychain token injection via GITHUB_TOKEN, and --allow-all-tools on by default.",
+      "draft_reply": "Thanks for putting together a working PR for this, and for modeling it on the pi integration. As I understand it, the proposal adds a Copilot CLI agent type that installs the binary in Docker/Modal sandboxes, injects the locally stored `copilot login` token into remote agents as GITHUB_TOKEN, and launches with --allow-all-tools unless allow_all_tools = false is set. The agent types doc (https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/agent_types.md) describes how agent types plug in, and the maintainers will review the PR against it. Two parts will likely get a closer look: forwarding the Keychain token to remote hosts, and defaulting to allow-all-tools. Could you link the PR here, say which providers you tested it on (local, Docker, Modal), and note how credentials are handled on Linux or when there is no Keychain entry?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00683
+      "seconds": 1.7,
+      "cost_usd": 0.00713
     },
     {
       "repo": "imbue-ai/mngr",
@@ -895,11 +878,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "mngr create fails with AgentStartError \"can't find window: 0\" when the user's ~/.tmux.conf sets base-index 1, because mngr targets tmux window :0 directly while sourcing the user's tmux config.",
-      "draft_reply": "Thanks for the detailed write-up, including the root-cause trace and the A/B test. As we understand it, mngr's generated tmux config sources your ~/.tmux.conf, so with base-index 1 the agent's first window is :1 while mngr still targets :0, and agent startup fails. We're routing this to engineering along with your proposed override and will keep an eye out for the PR you mentioned. One question that would help: does the failure also happen with only setw -g pane-base-index 1 set (and base-index left at 0)? That would tell us whether pane targeting is affected separately.",
+      "summary": "mngr create fails with AgentStartError \"can't find window: 0\" when the user's ~/.tmux.conf sets base-index 1, because mngr targets tmux window :0 directly after sourcing the user's config.",
+      "draft_reply": "Thanks for the detailed report, the root cause table and A/B test make this easy to follow. As we understand it, mngr's generated tmux config sources your ~/.tmux.conf, so with base-index 1 the agent's first window lands at :1 while mngr's tmux commands still target :0, and agent startup fails. We'll route this and your proposed override (setting base-index 0 and pane-base-index 0 after sourcing ~/.tmux.conf) to engineering for review alongside your PR. In the meantime, could you confirm whether removing only base-index 1 (keeping pane-base-index 1) is enough to get mngr create working, so we know whether both settings need overriding?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00723
+      "seconds": 1.7,
+      "cost_usd": 0.00755
     },
     {
       "repo": "imbue-ai/mngr",
@@ -912,11 +895,11 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "This is an internal design task: mngr needs an error class hierarchy that keeps a single project base while splitting BaseException from Exception without parallel names like HostBaseError and HostError, and the chosen convention needs to be documented.",
-      "draft_reply": "Thanks for writing this up so clearly. As I read it, the open question is how to keep one common base for every project error when some errors (for example, cancellation and shutdown) must derive from BaseException and the rest from Exception, without ending up with parallel names like HostBaseError and HostError. None of the current docs describe the error hierarchy, so I have not linked one here. Could you list the specific error classes that currently need BaseException semantics, so whoever picks up the design can see the concrete cases it has to handle?",
+      "summary": "An internal design task to settle how mngr's error classes should be structured when most errors inherit from Exception but some need BaseException, and then document the chosen hierarchy and naming conventions.",
+      "draft_reply": "Thanks for writing this up. As I understand it, this is an internal design task with two parts: decide how project errors can share one common base when some must inherit from BaseException (for cancellation and shutdown) and most from Exception, and avoid parallel names like HostBaseError and HostError. The second part is documenting whatever is chosen, in the style guide, the base class docstrings, or a dedicated reference page. None of the current docs cover the error hierarchy, so I'm not linking one here. It would help to list which errors, or kinds of errors, need to be BaseException subclasses today, so the design can be checked against real cases.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00521
+      "seconds": 1.7,
+      "cost_usd": 0.00542
     },
     {
       "repo": "imbue-ai/mngr",
@@ -929,11 +912,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md",
       "owner": "engineering",
-      "summary": "GC currently runs only when invoked explicitly or after destroy, so orphaned hosts and stale snapshots can pile up, and the proposal is to trigger a locked, interval-gated GC at the end of any mngr command.",
-      "draft_reply": "Thanks for writing this up so clearly. As I understand it, GC only runs on an explicit mngr gc or after mngr destroy, so crashed or orphaned remote resources can build up for users who never do either. Your proposal is a timestamp file, a configurable minimum interval defaulting to one week, a blocking GC at command exit once that interval has passed, and a lock so concurrent commands skip rather than double-run. The current manual behavior is described here for reference: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md. One open question for whoever picks this up is whether a blocking GC at exit should be skippable per command, for example for scripted or latency-sensitive calls, or only through the global setting.",
+      "summary": "Orphaned hosts, stale snapshots and other remote resources can pile up because GC only runs on an explicit `mngr gc` or after `mngr destroy`, so the issue proposes running GC automatically at the end of any command once a configurable interval has passed.",
+      "draft_reply": "Thanks for the detailed write-up. As I understand it, GC currently only runs when you call `mngr gc` or after `mngr destroy`, so crashed or orphaned remote resources can build up. You're proposing a timestamp file, a configurable interval (default one week), a blocking GC at the end of any command once that interval has passed, and a lock so concurrent commands skip GC instead of colliding. Until something like this exists, running GC by hand as described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md is the way to clear those resources. One open design question for whoever picks this up: is a blocking GC at command exit acceptable when the command is short-lived or scripted, or should there be an opt-out flag or env var to keep scripted runs predictable?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00673
+      "seconds": 1.7,
+      "cost_usd": 0.00703
     },
     {
       "repo": "imbue-ai/mngr",
@@ -946,11 +929,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md",
       "owner": "engineering",
-      "summary": "Internal design issue: GC does not reliably tell hosts that are still being created apart from hosts whose creation failed, so failed or agentless host records either get cleaned up too early or are left behind as orphans.",
-      "draft_reply": "Thanks for writing this up so clearly. As we understand it, GC can't currently tell a host that is still being created apart from one whose creation failed partway through, so agentless host records either get removed too early or never get cleaned up. This needs design decisions on a FAILED host state, creation timeouts, whether GC should destroy failed hosts automatically or wait for the user, and what to do when the destroy itself fails. The current GC behavior is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md for reference. If you still have the broken host record mentioned in the backlog notes, could you share its provider, its state as shown by mngr list, and roughly how long it has existed, so the design can be checked against a real case?",
+      "summary": "Internal design issue: mngr gc does not reliably clean up hosts left behind by failed or partial creation, or stale host records with no sandbox and no agents, because it cannot tell \"still being created\" apart from \"failed\".",
+      "draft_reply": "Thanks for writing this up so clearly. As I understand it, gc can't currently tell a host that is still being created from one whose creation failed. That leads to either premature cleanup or permanent orphans, and agentless hosts are also left around after snapshot and shutdown. The current gc behavior is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md, and the FAILED-state and timeout decisions here would likely need to be reflected there. Could you list which providers you've seen leave orphaned host records, and roughly how long creation normally takes on each? That would help ground the timeout choice.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00695
+      "seconds": 1.7,
+      "cost_usd": 0.00667
     },
     {
       "repo": "imbue-ai/mngr",
@@ -963,28 +946,28 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/event.md",
       "owner": "product",
-      "summary": "Event sources have open-ended, plugin-contributed schemas with no way to discover their fields, which makes CEL filters for mngr events hard to write, so the issue proposes a co-located schema.json convention and a --schema display mode.",
-      "draft_reply": "Thanks for writing this up in such detail. As I understand it, each event source writes its own shape to events.jsonl, so users have to read raw output to guess which fields they can use in CEL filters, and you're proposing a schema.json next to each events.jsonl plus a --schema mode to display it. The current event command reference is at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/event.md for anyone following along, though it doesn't solve the discoverability gap you describe. To help scope this, could you list which event sources you've found hardest to filter on, and say whether you'd expect --schema to show plugin-contributed sources that haven't emitted any events yet?",
+      "summary": "Event sources each have their own undocumented schema, so users can't tell which fields they can use in CEL filters for mngr events, and the issue proposes a schema.json convention plus a --schema display mode.",
+      "draft_reply": "Thanks for writing this up so clearly. As I understand it, event sources are open-ended and contributed by plugins, so there is currently no way to find out which fields a source emits except by reading raw JSONL, and that makes CEL filters hard to write. The proposal has three parts: a co-located schema.json generated from each writer's Pydantic model, an audit of the existing writers, and a --schema mode on the events command. The current event command docs are here for reference: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/event.md. To help scope it, could you list which event sources you found hardest to filter, along with an example CEL expression you were trying to write?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00673
+      "seconds": 1.7,
+      "cost_usd": 0.00659
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 1099,
       "title": "Fix GC to clean up orphaned Docker containers and images",
       "url": "https://github.com/imbue-ai/mngr/issues/1099",
-      "theme": "remote hosts and providers",
+      "theme": "performance and reliability",
       "kind": "bug",
       "first_run": false,
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md",
       "owner": "engineering",
-      "summary": "mngr gc does not remove Docker containers and mngr-build-host-* images left behind when a destroy is interrupted or fails, so roughly 20GB of orphaned images piles up.",
-      "draft_reply": "Thanks for the detailed write-up. As I understand it, when a Docker host's destroy is interrupted or fails, its exited mngr-* containers and its mngr-build-host-* images are left behind, and mngr gc never compares Docker state against mngr state. That means nothing reclaims the space. The current gc behavior is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md. Until there is a reconciliation step, could you share the output of docker ps -a and docker image ls filtered to mngr names, plus mngr list, and tell us whether any of these hosts came from a destroy that errored or was interrupted?",
+      "summary": "mngr gc never checks Docker containers and mngr-build-host-* images against mngr state, so leftovers from interrupted or skipped destroys pile up, here about 20GB of images.",
+      "draft_reply": "Thanks for the detailed write-up. As I understand it, mngr gc cleans work dirs, machines, snapshots, volumes, logs and build cache, but never compares Docker containers and mngr-build-host-* images against known hosts, so anything left behind by an interrupted or skipped destroy stays forever. The current gc behavior is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md, and it doesn't cover this case. To help whoever picks this up, could you share how the orphaned hosts got into that state (for example a destroy that was interrupted, failed, or a host removed some other way) and the mngr version you were on?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00664
+      "seconds": 1.7,
+      "cost_usd": 0.00666
     },
     {
       "repo": "imbue-ai/mngr",
@@ -997,28 +980,28 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md",
       "owner": "engineering",
-      "summary": "The provisioning and find/resume flows call start_agents without holding the host lock, so idle shutdown can fire mid-start, kill the tmux session, and leave the agent in an inconsistent state.",
-      "draft_reply": "Thanks for the clear write-up. As I read it, create_agent holds lock_cooperatively() the whole time, but start_agents runs unlocked in two places: after the lock block exits in provisioning, and with no lock at all when resuming a stopped agent. That leaves a window where idle shutdown can kill the tmux session partway through a start. The idle detection doc covers how the shutdown script decides to fire, for context: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md. If anyone has seen this happen, please share the provider, the idle timeout setting, and the agent state shown by mngr list afterward, so the race can be confirmed.",
+      "summary": "start_agents runs without the host lock in the provisioning and find/resume flows, so the idle shutdown script can fire mid-start, kill the new tmux session, and leave the agent in an inconsistent state.",
+      "draft_reply": "Thanks for the clear write-up. As we understand it, create_agent holds lock_cooperatively() for the whole operation, but start_agents runs unprotected in two places: after the lock block exits in the provisioning flow, and with no lock at all when resuming a stopped agent. That lets idle shutdown interrupt a start. For background on how idle shutdown decides to fire, see https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/concepts/idle_detection.md. If you've seen this in practice, could you share which flow it was (post-provision restart or resume), the provider, your idle timeout setting, and the agent state shown by mngr list afterward?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00639
+      "seconds": 1.7,
+      "cost_usd": 0.00636
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 1092,
       "title": "Add automatic teardown when a ConcurrencyGroup thread crashes with an unhandled exception",
       "url": "https://github.com/imbue-ai/mngr/issues/1092",
-      "theme": "performance and reliability",
+      "theme": "feature request",
       "kind": "feature",
       "first_run": false,
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/concurrency_group/README.md",
       "owner": "engineering",
-      "summary": "When a ConcurrencyGroup thread crashes with an unhandled exception, the program can keep running in a degraded state, so the issue asks for a safety net: hard-exit with the original stack trace if the group is still alive after a configurable timeout.",
-      "draft_reply": "Thanks for writing this up so clearly. As I understand it, the calling code is still responsible for noticing a crashed thread and tearing down cleanly, and this would add a backstop: if a thread dies from an unhandled exception and the ConcurrencyGroup is still alive after a configurable timeout (around 30 seconds by default), the process exits hard and prints the original error with its full stack trace. The current ConcurrencyGroup behavior is described here: https://github.com/imbue-ai/mngr/blob/main/libs/concurrency_group/README.md. It would help to know whether you have a concrete case where an error got buried, such as which component it was and how the crash eventually surfaced, and whether a hard exit is acceptable in every context that uses ConcurrencyGroup or whether some callers would need to opt out.",
+      "summary": "A thread in a ConcurrencyGroup can crash with an unhandled exception while the rest of the program keeps running, so the error gets buried; the request is a safety net that hard-exits after a configurable timeout and prints the original stack trace.",
+      "draft_reply": "Thanks for writing this up. As we understand it, the calling code should still detect thread crashes and tear down cleanly, and this proposal adds a fallback: if a managed thread dies with an unhandled exception and the ConcurrencyGroup is still alive after a configurable timeout (around 30 seconds by default), the process hard-exits and prints the original error with its full stack trace. The current ConcurrencyGroup behavior is described here for reference: https://github.com/imbue-ai/mngr/blob/main/libs/concurrency_group/README.md. To help scope this, could you share a concrete case where a crash went unnoticed, and say whether the timeout should be set per group or globally (for example through an environment variable)?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00676
+      "seconds": 1.7,
+      "cost_usd": 0.0064
     },
     {
       "repo": "imbue-ai/mngr",
@@ -1031,28 +1014,28 @@
       "docs_answer": false,
       "doc_link": "",
       "owner": "engineering",
-      "summary": "The issue proposes a sibling events_schema.jsonl file that records code version, git hash, timestamp and writer for each events.jsonl writer, plus style guide rules for backwards-compatible event schema changes.",
-      "draft_reply": "Thanks for writing this up so clearly. As I understand it, you want every events.jsonl writer to append one provenance line per session to a sibling events_schema.jsonl, plus style guide rules that keep event schema changes backwards-compatible through Pydantic before-validators. None of the current docs cover this convention, so it is a design decision for the maintainers. To help scope it, could you list which event writers you know of today, and say whether the version field should be the package version, the git hash, or both when running from an installed wheel with no git checkout?",
+      "summary": "The issue proposes that every events.jsonl writer also append a version and git-hash record to a sibling events_schema.jsonl file, plus style guide rules for backwards-compatible event schema changes.",
+      "draft_reply": "Thanks for writing this up so clearly. As I understand it, the proposal is that each events.jsonl writer appends one provenance line (code version, git hash, timestamp, source name) to a sibling events_schema.jsonl once per session, and the style guide gets rules for keeping event schema changes backwards-compatible. None of the current docs cover event file provenance or schema evolution, so this would be new ground. One question to help scope it: should the record be written once per process even when several sessions append to the same events.jsonl, and should a version that hasn't changed since the last line be skipped or recorded again?",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.0056
+      "seconds": 1.7,
+      "cost_usd": 0.00575
     },
     {
       "repo": "imbue-ai/mngr",
       "number": 1049,
       "title": "Investigate stale host records surviving `mngr destroy` + `mngr gc`",
       "url": "https://github.com/imbue-ai/mngr/issues/1049",
-      "theme": "workspaces, git and merging",
+      "theme": "performance and reliability",
       "kind": "bug",
       "first_run": false,
       "docs_answer": false,
-      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md",
+      "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md",
       "owner": "engineering",
-      "summary": "Running `mngr destroy` sometimes leaves stale host records behind that only a later `mngr gc` removes, likely tied to containers being in mixed running/stopped/starting/stopping states.",
-      "draft_reply": "Thanks for writing this up along with a clear plan for reproducing it. As I understand it, `mngr destroy` is supposed to destroy all agents and then run gc, but sometimes host records outlive that first pass and are only removed by a separate `mngr gc`. The current destroy behavior is described at https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/destroy.md, though it doesn't explain this case. If anyone has run into this, please share the container states involved (running, stopped, starting, or stopping), the provider you were using, and the output of `mngr list` taken before and after each command. Those details should help narrow down which state combination triggers it.",
+      "summary": "Some host records survive `mngr destroy` (which runs gc) and are only removed by a later `mngr gc`, probably when containers are in mixed running, stopped, starting or stopping states, and the cause has not been found.",
+      "draft_reply": "Thanks for writing this up so clearly. As we read it, `mngr destroy` sometimes leaves host records behind when containers are in certain states, and only a second `mngr gc` clears them. Nobody knows yet which state combination or race causes it. The gc command doc (https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/secondary/gc.md) describes what gc is supposed to clean up, but it does not explain this behavior. If anyone hits it again, please share the provider in use, the output of `mngr list` before the destroy, between the destroy and the gc, and after the gc, and any logs from the destroy run, so the leftover state combination can be pinned down.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.00637
+      "seconds": 1.7,
+      "cost_usd": 0.00646
     },
     {
       "repo": "imbue-ai/mngr",
@@ -1065,11 +1048,11 @@
       "docs_answer": false,
       "doc_link": "https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md",
       "owner": "engineering",
-      "summary": "A first-time user collected a dozen problems from a fresh install at commit 05fed4d4: mngr --version crashes, several README and --help examples fail (bare mngr, --no-connect, --in docker), create with an existing agent name reports success without recreating it, background creation output lands on the prompt, plus requests for clearer docs and a simpler create --help.",
-      "draft_reply": "Thanks for writing all of this up in one place, it is really useful first-run feedback. As I read it, the hard errors are mngr --version raising RuntimeError on a fresh install, the README and create --help examples that fail (bare mngr shows help, --no-connect is rejected, --in docker says the backend is unknown), and create my-agent --in-place reporting success while reusing an existing agent with that name. The rest are slow --help, background output landing on your prompt, the unexpected default model, and doc questions about --user-command and initial messages. The create command reference is here and may help with the initial-message and model questions while we sort through the rest: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md. Could you share how you installed mngr (uv tool, pip, or from a source checkout, plus OS and Python version), the full traceback from mngr --version, and the output of mngr list right after the duplicate create, so we can split these into separate issues?",
+      "summary": "A first-time user filed a 12-item megathread against commit 05fed4d4: mngr --version crashes after a fresh install, several README and create --help examples fail (bare mngr, --no-connect, --in docker), re-running create with an existing agent name reports success but reuses the old agent, background output lands on the prompt, and the create options are hard to navigate.",
+      "draft_reply": "Thanks for taking the time to write all of this up from a fresh install, it's really useful first-hour feedback. Here's what I understood as the most urgent: mngr --version raises RuntimeError: 'imbue' is not installed, the README examples (bare mngr, --no-connect) and the create --help example using --in docker don't work as written, and running mngr create my-agent --in-place a second time printed 'Starting agent' while actually pointing at the existing mngr-my-agent session. The create reference is the closest doc for the initial-message, --no-connect, and provider questions: https://github.com/imbue-ai/mngr/blob/main/libs/mngr/docs/commands/primary/create.md, though it may not match what you saw at 05fed4d4. To help us dig in, could you share how you installed mngr (uv tool, pip, or from source), your OS and Python version, the full traceback from mngr --version, and the output of mngr list after the duplicate my-agent create? We'd also likely split the UX and docs items (output printing onto your prompt, the model default, --user-command, the long create --help) into separate issues so each can be tracked properly.",
       "guardrail_notes": [],
-      "seconds": 3.4,
-      "cost_usd": 0.01002
+      "seconds": 1.7,
+      "cost_usd": 0.0105
     }
   ]
 }
