@@ -1,6 +1,6 @@
 {
   "mode": "with_fixes",
-  "date": "2026-12-08",
+  "date": "2026-12-15",
   "api_key": true,
   "image": "ubuntu:24.04",
   "passed": 13,
@@ -16,7 +16,7 @@
       "exit": 0,
       "seconds": 0.5,
       "tail": [
-        "downloading uv 0.13.13 x86_64-unknown-linux-gnu",
+        "downloading uv 0.13.15 x86_64-unknown-linux-gnu",
         "installing to /home/newuser/.local/bin",
         "  uv",
         "  uvx",
@@ -30,15 +30,15 @@
       "command": "uv tool install imbue-mngr",
       "ok": true,
       "exit": 0,
-      "seconds": 1.2,
+      "seconds": 0.7,
       "tail": [
+        " + tomlkit==0.15.3",
         " + typeguard==4.7.0",
         " + types-paramiko==5.1.0.20261125",
         " + typing-extensions==4.16.0",
         " + typing-inspection==0.4.5",
         " + tzdata==2026.6",
-        " + urllib3==2.8.0",
-        " + urwid==5.2.1",
+        " + urwid==5.3.0",
         " + watchdog==7.1.1",
         " + wcwidth==0.9.6",
         " + zope-event==6.2",
@@ -53,9 +53,9 @@
       "command": "mngr --version",
       "ok": true,
       "exit": 0,
-      "seconds": 1.9,
+      "seconds": 2.2,
       "tail": [
-        "mngr 0.3.1"
+        "mngr 0.4.0"
       ]
     },
     {
@@ -65,7 +65,7 @@
       "command": "out=$(mngr dependencies 2>&1); printf \"%s\\n\" \"$out\"; ! printf \"%s\" \"$out\" | grep -Eq \"\\[core\\] +missing\"",
       "ok": true,
       "exit": 0,
-      "seconds": 0.7,
+      "seconds": 0.8,
       "tail": [
         "System dependencies (LINUX)",
         "  git       [core]  ok  (source control)",
@@ -85,18 +85,18 @@
       "command": "curl -fsSL https://claude.ai/install.sh | bash && claude --version",
       "ok": true,
       "exit": 0,
-      "seconds": 3.3,
+      "seconds": 4.9,
       "tail": [
         "Setting up Claude Code...",
         "Checking installation\u2026",
         "Installing Claude Code native build latest\u2026",
         "Setting up launcher and shell integration\u2026",
         "\u2714 Claude Code successfully installed!",
-        "  Version: 2.1.339",
+        "  Version: 2.1.347",
         "  Location: ~/.local/bin/claude",
         "  Next: Run claude to get started",
         "\u2705 Installation complete!",
-        "2.1.339 (Claude Code)"
+        "2.1.347 (Claude Code)"
       ]
     },
     {
@@ -116,7 +116,7 @@
       "command": "sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq xxd >/dev/null && command -v xxd",
       "ok": true,
       "exit": 0,
-      "seconds": 4.9,
+      "seconds": 5.7,
       "tail": [
         "debconf: delaying package configuration, since apt-utils is not installed",
         "/usr/bin/xxd"
@@ -129,15 +129,15 @@
       "command": "uv tool install --force imbue-mngr --with imbue-mngr-claude",
       "ok": true,
       "exit": 0,
-      "seconds": 0.8,
+      "seconds": 0.7,
       "tail": [
+        " + truststore==0.10.5",
         " + typeguard==4.7.0",
         " + types-paramiko==5.1.0.20261125",
         " + typing-extensions==4.16.0",
         " + typing-inspection==0.4.5",
         " + tzdata==2026.6",
-        " + urllib3==2.8.0",
-        " + urwid==5.2.1",
+        " + urwid==5.3.0",
         " + watchdog==7.1.1",
         " + wcwidth==0.9.6",
         " + zope-event==6.2",
@@ -152,9 +152,9 @@
       "command": "mngr config set commands.create.type claude --scope user",
       "ok": true,
       "exit": 0,
-      "seconds": 2.1,
+      "seconds": 2.4,
       "tail": [
-        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/1135120b57c040f9abef56d459da3159/settings.toml)"
+        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/93634b07c318465fb927a03eb03628ef/settings.toml)"
       ]
     },
     {
@@ -164,7 +164,7 @@
       "command": "cd ~/demo && timeout 180 mngr create first --yes --no-connect --pass-env ANTHROPIC_API_KEY --message 'Reply with one word: hello'",
       "ok": true,
       "exit": 0,
-      "seconds": 1.7,
+      "seconds": 1.8,
       "tail": [
         "Creating agent state...",
         "Starting agent first ...",
@@ -179,7 +179,7 @@
       "command": "cd ~/demo && mngr list",
       "ok": true,
       "exit": 0,
-      "seconds": 0.9,
+      "seconds": 1.1,
       "tail": [
         "NAME                     STATE               HOST                PROVIDER           HOST STATE         PROJECT          ",
         "first                    WAITING             localhost           local              RUNNING            demo             "
@@ -192,15 +192,15 @@
       "command": "cd ~/demo && out=$(mngr capture first 2>&1) || { printf \"%s\\n\" \"$out\"; exit 1; }; printf \"%s\\n\" \"$out\" | tail -40; ! printf \"%s\" \"$out\" | grep -q \"command not found\"",
       "ok": true,
       "exit": 0,
-      "seconds": 0.8,
+      "seconds": 0.9,
       "tail": [
+        "\u258e https://code.claude.com/docs/en/permission-modes",
         "\u276f Reply with one word: hello",
-        "\u25cf Hello",
-        "\u273b Brewed for 4s \u00b7 done 3:17 AM",
+        "  \u23bf \u00a0Invalid API key \u00b7 Fix external API key",
         "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
-        "\u276f\u00a0",
+        "\u276f\u00a0Once fixed, resend your message",
         "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
-        "  \u23f5\u23f5 auto mode on (shift+tab to cycle)"
+        "  \u23f8 manual mode on \u00b7 ? for shortcuts"
       ]
     },
     {
@@ -210,12 +210,12 @@
       "command": "cd ~/demo && mngr transcript first",
       "ok": true,
       "exit": 0,
-      "seconds": 0.8,
+      "seconds": 0.9,
       "tail": [
-        "[2026-12-08T03:17:01Z] user:",
+        "[2026-12-15T11:04:28Z] user:",
         "Reply with one word: hello",
-        "[2026-12-08T03:17:02Z] agent:",
-        "Hello"
+        "[2026-12-15T11:04:29Z] agent:",
+        "Invalid API key \u00b7 Fix external API key"
       ]
     }
   ]
