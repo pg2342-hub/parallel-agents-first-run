@@ -1,6 +1,6 @@
 {
   "mode": "as_documented",
-  "date": "2026-12-21",
+  "date": "2026-12-28",
   "api_key": true,
   "image": "ubuntu:24.04",
   "passed": 6,
@@ -30,11 +30,11 @@
       "command": "uv tool install imbue-mngr",
       "ok": true,
       "exit": 0,
-      "seconds": 1.1,
+      "seconds": 0.9,
       "tail": [
         " + tomlkit==0.15.3",
         " + typeguard==4.7.0",
-        " + types-paramiko==5.1.0.20261125",
+        " + types-paramiko==5.1.0.20261226",
         " + typing-extensions==4.16.0",
         " + typing-inspection==0.4.5",
         " + tzdata==2026.6",
@@ -53,7 +53,7 @@
       "command": "mngr --version",
       "ok": true,
       "exit": 0,
-      "seconds": 2.1,
+      "seconds": 2.9,
       "tail": [
         "mngr 0.4.0"
       ]
@@ -65,7 +65,7 @@
       "command": "out=$(mngr dependencies 2>&1); printf \"%s\\n\" \"$out\"; ! printf \"%s\" \"$out\" | grep -Eq \"\\[core\\] +missing\"",
       "ok": true,
       "exit": 0,
-      "seconds": 0.8,
+      "seconds": 1.0,
       "tail": [
         "System dependencies (LINUX)",
         "  git       [core]  ok  (source control)",
@@ -85,18 +85,18 @@
       "command": "curl -fsSL https://claude.ai/install.sh | bash && claude --version",
       "ok": true,
       "exit": 0,
-      "seconds": 3.5,
+      "seconds": 4.5,
       "tail": [
         "Setting up Claude Code...",
         "Checking installation\u2026",
         "Installing Claude Code native build latest\u2026",
         "Setting up launcher and shell integration\u2026",
         "\u2714 Claude Code successfully installed!",
-        "  Version: 2.1.354",
+        "  Version: 2.1.358",
         "  Location: ~/.local/bin/claude",
         "  Next: Run claude to get started",
         "\u2705 Installation complete!",
-        "2.1.354 (Claude Code)"
+        "2.1.358 (Claude Code)"
       ]
     },
     {
@@ -116,7 +116,7 @@
       "command": "cd ~/demo && timeout 180 mngr create first --yes --no-connect --pass-env ANTHROPIC_API_KEY --message 'Reply with one word: hello'",
       "ok": false,
       "exit": 1,
-      "seconds": 0.8,
+      "seconds": 1.1,
       "tail": [
         "Error: No agent type provided. Set a default with:",
         "    mngr config set commands.create.type <name> --scope user",
@@ -131,9 +131,9 @@
       "command": "cd ~/demo && mngr config set commands.create.type claude --scope user && timeout 180 mngr create first --yes --no-connect --message \"Reply with one word: hello\"",
       "ok": false,
       "exit": 1,
-      "seconds": 1.5,
+      "seconds": 2.1,
       "tail": [
-        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/5f24d08be2f34eb9827f934151236289/settings.toml)",
+        "Set commands.create.type = claude in user (/home/newuser/.mngr/profiles/6c687ec98f4043b59f8964a42027b87b/settings.toml)",
         "Error: Unknown agent type 'claude'.  [This plugin is provided by 'imbue-mngr-claude' (Claude agent type plugin for mngr). Install it (e.g. reinstall the mngr uv tool with '--with imbue-mngr-claude') and ensure the plugin is enabled.]"
       ]
     },
@@ -144,7 +144,7 @@
       "command": "cd ~/demo && mngr list",
       "ok": false,
       "exit": 0,
-      "seconds": 0.9,
+      "seconds": 1.2,
       "tail": [
         "No agents found"
       ]
@@ -156,7 +156,7 @@
       "command": "cd ~/demo && out=$(mngr capture first 2>&1) || { printf \"%s\\n\" \"$out\"; exit 1; }; printf \"%s\\n\" \"$out\" | tail -40; ! printf \"%s\" \"$out\" | grep -q \"command not found\"",
       "ok": false,
       "exit": 1,
-      "seconds": 0.8,
+      "seconds": 1.0,
       "tail": [
         "Error: Could not find agent with ID or name: first  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"
       ]
@@ -168,7 +168,7 @@
       "command": "cd ~/demo && mngr transcript first",
       "ok": false,
       "exit": 1,
-      "seconds": 0.8,
+      "seconds": 1.0,
       "tail": [
         "Error: Could not find agent with ID or name: first  [Check the command syntax with 'mngr --help' or 'mngr <command> --help'.]"
       ]
